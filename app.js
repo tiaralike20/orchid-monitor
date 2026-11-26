@@ -1,298 +1,313 @@
-// ========================================
-// ORCHID MONITOR - APPLICATION JAVASCRIPT
-// ICT 5B KELOMPOK 6
-// ========================================
+'use strict';
 
-// Endpoint pengambilan data dari Netlify Function
-const API_URL = "/.netlify/functions/sensor";
-
-// Rentang operasional sementara.
-// WAJIB disesuaikan dengan literatur dan
-// ketentuan lingkungan laboratorium.
-const LIMITS = {
-    tempMin: 20,
-    tempMax: 28,
-    humidityMin: 50,
-    humidityMax: 80
+// ORCHID MONITOR — frontend dashboard.
+// BLYNK_AUTH_TOKEN tetap berada di Netlify Function, tidak di file ini.
+const API_URL = '/.netlify/functions/sensor';
+const POLL_INTERVAL_MS = 5000;
+const MAX_HISTORY = 2000;
+const STORAGE = {
+  history: 'orchidMonitorHistoryV2',
+  limits: 'orchidMonitorLimitsV2',
+  profile: 'orchidMonitorProfileV2'
 };
-
-let historyData = [];
-let totalViolations = 0;
+const DEFAULT_LIMITS = { tempMin: 20, tempMax: 28, humidityMin: 50, humidityMax: 80 };
+const VALIDATION_DATA = [
+  { time:'14:16', temp:22.9, in:24.2, out:21.5, rh:61, refRh:54 },
+  { time:'14:17', temp:22.9, in:24.2, out:23.3, rh:63, refRh:53 },
+  { time:'14:18', temp:22.9, in:24.2, out:23.0, rh:64, refRh:53 },
+  { time:'14:19', temp:22.9, in:24.2, out:22.6, rh:64, refRh:53 },
+  { time:'14:20', temp:22.8, in:24.2, out:22.4, rh:63, refRh:53 },
+  { time:'14:21', temp:22.6, in:24.1, out:22.1, rh:63, refRh:52 },
+  { time:'14:22', temp:22.5, in:24.1, out:22.7, rh:63, refRh:52 },
+  { time:'14:23', temp:22.5, in:24.1, out:22.5, rh:62, refRh:52 },
+  { time:'14:24', temp:22.4, in:24.0, out:22.5, rh:62, refRh:52 },
+  { time:'14:25', temp:22.3, in:23.9, out:22.5, rh:61, refRh:53 }
+];
 
 const $ = (id) => document.getElementById(id);
+let limits = loadJSON(STORAGE.limits, DEFAULT_LIMITS);
+let profile = loadJSON(STORAGE.profile, {});
+let historyData = loadJSON(STORAGE.history, []);
+let lastReading = null;
+let lastErrorMessage = 'Tidak ada pesan';
+let pollTimer = null;
+let toastTimer = null;
 
-// Format angka
-function formatNumber(value) {
-    return Number(value).toFixed(1);
+function loadJSON(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return value ?? fallback;
+  } catch { return fallback; }
 }
-
-// Menentukan status lingkungan
-function getEnvironmentStatus(temp, humidity) {
-    if (
-        temp < LIMITS.tempMin ||
-        temp > LIMITS.tempMax ||
-        humidity < LIMITS.humidityMin ||
-        humidity > LIMITS.humidityMax
-    ) {
-        return "WASPADA";
-    }
-
-    return "NORMAL";
+function saveJSON(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); }
+  catch (error) { console.warn('Tidak dapat menyimpan data lokal:', error); }
 }
-
-// Rekomendasi berdasarkan pembacaan sensor
-function getRecommendation(temp, humidity) {
-    const recommendations = [];
-
-    if (temp < LIMITS.tempMin) {
-        recommendations.push(
-            "Suhu berada di bawah rentang operasional sementara. Periksa kondisi pendingin ruangan."
-        );
-    }
-
-    if (temp > LIMITS.tempMax) {
-        recommendations.push(
-            "Suhu berada di atas rentang operasional sementara. Periksa sirkulasi dan pendingin ruangan."
-        );
-    }
-
-    if (humidity < LIMITS.humidityMin) {
-        recommendations.push(
-            "Kelembapan relatif berada di bawah rentang sementara. Periksa kondisi lingkungan ruangan."
-        );
-    }
-
-    if (humidity > LIMITS.humidityMax) {
-        recommendations.push(
-            "Kelembapan relatif berada di atas rentang sementara. Periksa ventilasi ruangan."
-        );
-    }
-
-    if (recommendations.length === 0) {
-        return "Suhu dan kelembapan berada dalam rentang operasional sementara. Lanjutkan pemantauan secara berkala.";
-    }
-
-    return recommendations.join(" ");
+function num(value, digits = 1) {
+  return Number(value).toLocaleString('id-ID', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
-
-// Memperbarui status koneksi
-function setConnection(status) {
-    $("connectionStatus").textContent = status;
+function dateTime(value) {
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'medium' });
 }
-
-// Memperbarui dashboard
-function updateDashboard(temp, humidity) {
-    const status = getEnvironmentStatus(temp, humidity);
-
-    $("temperature").textContent =
-        formatNumber(temp) + " °C";
-
-    $("humidity").textContent =
-        formatNumber(humidity) + " %";
-
-    $("environmentStatus").textContent = status;
-
-    $("statusDescription").textContent =
-        status === "NORMAL"
-            ? "Kondisi berada dalam rentang operasional sementara."
-            : "Terdapat parameter lingkungan yang perlu diperiksa.";
-
-    $("recommendation").textContent =
-        getRecommendation(temp, humidity);
-
-    // Simpan riwayat
-    const now = new Date();
-
-    historyData.push({
-        time: now.toLocaleTimeString("id-ID"),
-        temp: temp,
-        humidity: humidity,
-        status: status
-    });
-
-    if (status !== "NORMAL") {
-        totalViolations++;
-    }
-
-    // Maksimal 100 data di memori
-    if (historyData.length > 100) {
-        historyData.shift();
-    }
-
-    updateKPI();
-    updateHistory();
-    drawChart();
+function showToast(message) {
+  const toast = $('toast');
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
 }
-
-// Menghitung KPI
+function statusFor(temp, humidity) {
+  if (temp < limits.tempMin || temp > limits.tempMax || humidity < limits.humidityMin || humidity > limits.humidityMax) return 'PERLU PERHATIAN';
+  return 'SESUAI AMBANG';
+}
+function statusClass(status) { return status === 'SESUAI AMBANG' ? 'good' : 'alert'; }
+function updateConnection(online, message = '') {
+  const pill = $('connectionStatus');
+  const dot = pill?.querySelector('.status-dot');
+  if (dot) dot.className = `status-dot ${online ? 'online' : 'offline'}`;
+  if (pill) pill.innerHTML = `<i class="status-dot ${online ? 'online' : 'offline'}"></i> ${online ? 'Terhubung' : 'Tidak terhubung'}`;
+  if ($('sidebarDot')) $('sidebarDot').className = `pulse-dot ${online ? 'online' : 'offline'}`;
+  if ($('sidebarConnection')) $('sidebarConnection').textContent = online ? 'Sensor terhubung' : 'Koneksi terputus';
+  if ($('monitorConnection')) $('monitorConnection').textContent = online ? 'Terhubung' : 'Tidak terhubung';
+  if ($('apiState')) $('apiState').textContent = online ? 'Berhasil' : 'Gagal / menunggu';
+  if ($('blynkState')) $('blynkState').textContent = online ? 'Data diterima' : 'Tidak ada respons';
+  if ($('espState')) $('espState').textContent = online ? 'Data diterima melalui endpoint' : 'Belum ada data dari endpoint';
+  if (message) lastErrorMessage = message;
+  if ($('lastError')) $('lastError').textContent = online ? 'Tidak ada kesalahan' : lastErrorMessage;
+}
+function addReading(temp, humidity, timestamp) {
+  const stamp = timestamp && !Number.isNaN(new Date(timestamp).getTime()) ? new Date(timestamp).toISOString() : new Date().toISOString();
+  const entry = { timestamp: stamp, temp, humidity, status: statusFor(temp, humidity) };
+  historyData.push(entry);
+  if (historyData.length > MAX_HISTORY) historyData = historyData.slice(-MAX_HISTORY);
+  saveJSON(STORAGE.history, historyData);
+  lastReading = entry;
+}
+function calculateStats(data = historyData) {
+  if (!data.length) return null;
+  const temps = data.map(x => x.temp).filter(Number.isFinite);
+  const rhs = data.map(x => x.humidity).filter(Number.isFinite);
+  const compliant = data.filter(x => x.temp >= limits.tempMin && x.temp <= limits.tempMax && x.humidity >= limits.humidityMin && x.humidity <= limits.humidityMax).length;
+  const avg = arr => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null;
+  return {
+    count: data.length,
+    avgTemp: avg(temps), maxTemp: Math.max(...temps), minTemp: Math.min(...temps),
+    avgHumidity: avg(rhs), maxHumidity: Math.max(...rhs), minHumidity: Math.min(...rhs),
+    compliant, violations: data.length - compliant, compliance: data.length ? compliant / data.length * 100 : 0
+  };
+}
+function updateCurrentReading(temp, humidity, timestamp) {
+  const status = statusFor(temp, humidity);
+  const stamp = timestamp || new Date().toISOString();
+  $('temperature').innerHTML = `${num(temp)}<small>°C</small>`;
+  $('humidity').innerHTML = `${num(humidity)}<small>%</small>`;
+  $('monitorTemp').innerHTML = `${num(temp)}<small>°C</small>`;
+  $('monitorHumidity').innerHTML = `${num(humidity)}<small>%</small>`;
+  $('tempStatus').textContent = temp < limits.tempMin || temp > limits.tempMax ? 'Di luar ambang yang diatur' : 'Dalam ambang yang diatur';
+  $('humidityStatus').textContent = humidity < limits.humidityMin || humidity > limits.humidityMax ? 'Di luar ambang yang diatur' : 'Dalam ambang yang diatur';
+  $('monitorTempRange').textContent = `Ambang: ${num(limits.tempMin)}–${num(limits.tempMax)} °C`;
+  $('monitorHumidityRange').textContent = `Ambang: ${num(limits.humidityMin)}–${num(limits.humidityMax)} %RH`;
+  $('environmentStatus').textContent = status;
+  $('statusDescription').textContent = status === 'SESUAI AMBANG'
+    ? 'Kedua parameter berada dalam rentang yang saat ini diatur. Rentang perlu didukung acuan penelitian.'
+    : 'Satu atau lebih parameter berada di luar rentang yang saat ini diatur. Periksa data dan konteks pengamatan.';
+  $('statusBadge').textContent = status;
+  $('statusBadge').className = `status-badge ${statusClass(status)}`;
+  $('lastUpdated').textContent = `Pembaruan: ${dateTime(stamp)}`;
+  $('monitorTimestamp').textContent = dateTime(stamp);
+  $('dataSource').textContent = 'Blynk · V0 dan V1';
+  updateRecommendations(temp, humidity);
+  updateDIKW(temp, humidity);
+}
 function updateKPI() {
-    if (historyData.length === 0) return;
-
-    const temps = historyData.map(item => item.temp);
-
-    const average =
-        temps.reduce((a, b) => a + b, 0) / temps.length;
-
-    const maximum = Math.max(...temps);
-    const minimum = Math.min(...temps);
-
-    const normalCount = historyData.filter(
-        item => item.status === "NORMAL"
-    ).length;
-
-    const compliance =
-        (normalCount / historyData.length) * 100;
-
-    $("averageTemp").textContent =
-        formatNumber(average) + " °C";
-
-    $("maxTemp").textContent =
-        formatNumber(maximum) + " °C";
-
-    $("minTemp").textContent =
-        formatNumber(minimum) + " °C";
-
-    $("compliance").textContent =
-        formatNumber(compliance) + " %";
-
-    $("violations").textContent =
-        totalViolations;
+  const s = calculateStats();
+  const ids = ['averageTemp','averageHumidity','compliance','violations','kpiAvgTemp','kpiMaxTemp','kpiMinTemp','kpiAvgHumidity','kpiCompliance','kpiViolations'];
+  if (!s) {
+    ids.forEach(id => { if ($(id)) $(id).textContent = '--'; });
+    return;
+  }
+  const values = {
+    averageTemp: num(s.avgTemp), averageHumidity: num(s.avgHumidity), compliance: `${num(s.compliance)}%`, violations: String(s.violations),
+    kpiAvgTemp: num(s.avgTemp), kpiMaxTemp: num(s.maxTemp), kpiMinTemp: num(s.minTemp), kpiAvgHumidity: num(s.avgHumidity), kpiCompliance: `${num(s.compliance)}%`, kpiViolations: String(s.violations)
+  };
+  Object.entries(values).forEach(([id,value]) => { if ($(id)) $(id).textContent = value; });
 }
-
-// Membuat tabel riwayat
 function updateHistory() {
-    const body = $("historyBody");
-
-    body.innerHTML = "";
-
-    historyData.slice().reverse().forEach(item => {
-        const row = document.createElement("tr");
-
-        const values = [
-            item.time,
-            formatNumber(item.temp) + " °C",
-            formatNumber(item.humidity) + " %",
-            item.status
-        ];
-
-        values.forEach(value => {
-            const cell = document.createElement("td");
-            cell.textContent = value;
-            row.appendChild(cell);
-        });
-
-        body.appendChild(row);
-    });
+  const body = $('historyBody');
+  if (!body) return;
+  $('historyCount').textContent = `${historyData.length.toLocaleString('id-ID')} rekaman`;
+  if (!historyData.length) {
+    body.innerHTML = '<tr><td colspan="5" class="empty-cell">Belum ada rekaman sensor.</td></tr>';
+    return;
+  }
+  body.innerHTML = historyData.slice().reverse().slice(0,150).map((r,i) => `<tr><td>${i+1}</td><td>${dateTime(r.timestamp)}</td><td>${num(r.temp)}</td><td>${num(r.humidity)}</td><td><span class="tag ${r.status === 'SESUAI AMBANG' ? 'good' : 'provisional'}">${r.status}</span></td></tr>`).join('');
 }
-
-// Membuat grafik sederhana tanpa library tambahan
-function drawChart() {
-    const canvas = $("monitoringChart");
-
-    if (!canvas) return;
-
-    const ctx = canvas.getContext("2d");
-
-    const width = canvas.width = canvas.clientWidth * 2;
-    const height = canvas.height = 300;
-
-    ctx.clearRect(0, 0, width, height);
-
-    if (historyData.length < 2) {
-        $("chartMessage").textContent =
-            "Grafik membutuhkan minimal dua data pengukuran.";
-
-        return;
-    }
-
-    $("chartMessage").textContent =
-        "Grafik perubahan suhu dan kelembapan berdasarkan riwayat pengukuran.";
-
-    const data = historyData.slice(-30);
-
-    const padding = 40;
-    const chartWidth = width - padding * 2;
-    const chartHeight = height - padding * 2;
-
-    function drawLine(values, min, max) {
-        ctx.beginPath();
-
-        values.forEach((value, index) => {
-            const x = padding +
-                (index / (values.length - 1)) * chartWidth;
-
-            const y = height - padding -
-                ((value - min) / (max - min)) * chartHeight;
-
-            if (index === 0) {
-                ctx.moveTo(x, y);
-            } else {
-                ctx.lineTo(x, y);
-            }
-        });
-
-        ctx.stroke();
-    }
-
-    ctx.lineWidth = 4;
-
-    // Garis suhu
-    ctx.strokeStyle = "#2b8062";
-
-    drawLine(
-        data.map(item => item.temp),
-        0,
-        50
-    );
-
-    // Garis kelembapan
-    ctx.strokeStyle = "#8b65c9";
-
-    drawLine(
-        data.map(item => item.humidity),
-        0,
-        100
-    );
+function drawLineChart(canvasId, data, key, color, unit) {
+  const canvas = $(canvasId);
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const width = Math.max(280, rect.width || 500);
+  const height = Math.max(160, rect.height || 190);
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(width * dpr);
+  canvas.height = Math.floor(height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,width,height);
+  const pad = { l:42, r:14, t:14, b:31 };
+  const values = data.map(x => Number(x[key])).filter(Number.isFinite);
+  if (!values.length) {
+    ctx.fillStyle = '#8a9890'; ctx.font = '11px DM Sans'; ctx.textAlign = 'center';
+    ctx.fillText('Belum ada data untuk ditampilkan', width/2, height/2);
+    return;
+  }
+  let min = Math.min(...values), max = Math.max(...values);
+  if (min === max) { min -= 1; max += 1; }
+  const range = max - min;
+  min -= range * .15; max += range * .15;
+  const plotW = width-pad.l-pad.r, plotH = height-pad.t-pad.b;
+  ctx.font = '9px DM Sans'; ctx.fillStyle = '#8b9991'; ctx.strokeStyle = '#edf1ed'; ctx.lineWidth = 1;
+  for (let i=0;i<=4;i++) {
+    const y = pad.t + plotH*i/4;
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(width-pad.r,y); ctx.stroke();
+    const v = max - (max-min)*i/4;
+    ctx.textAlign = 'right'; ctx.fillText(v.toFixed(1),pad.l-7,y+3);
+  }
+  const points = data.map((item,i) => ({
+    x: pad.l + (data.length === 1 ? plotW/2 : i/(data.length-1)*plotW),
+    y: pad.t + (max-Number(item[key]))/(max-min)*plotH,
+    item
+  }));
+  ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.beginPath();
+  points.forEach((p,i)=> i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y)); ctx.stroke();
+  points.forEach(p=>{ctx.beginPath();ctx.fillStyle=color;ctx.arc(p.x,p.y,2.8,0,Math.PI*2);ctx.fill();});
+  ctx.fillStyle='#8b9991'; ctx.textAlign='left';
+  const first = points[0]?.item.timestamp; const last = points[points.length-1]?.item.timestamp;
+  if(first) ctx.fillText(new Date(first).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),pad.l,height-9);
+  if(last) {ctx.textAlign='right';ctx.fillText(new Date(last).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),width-pad.r,height-9);}
 }
-
-// Mengambil data dari server
+function filteredHistory() {
+  const period = $('chartPeriod')?.value || '24';
+  if (period === 'all') return historyData.slice(-500);
+  const cutoff = Date.now() - Number(period)*60*60*1000;
+  return historyData.filter(x => new Date(x.timestamp).getTime() >= cutoff).slice(-500);
+}
+function renderCharts() {
+  const data = filteredHistory();
+  if ($('chartRecordCount')) $('chartRecordCount').textContent = `${data.length} data ditampilkan`;
+  drawLineChart('dashboardTempChart',historyData.slice(-40),'temp','#c98250','°C');
+  drawLineChart('dashboardHumidityChart',historyData.slice(-40),'humidity','#548fb5','%RH');
+  drawLineChart('analyticsTempChart',data,'temp','#c98250','°C');
+  drawLineChart('analyticsHumidityChart',data,'humidity','#548fb5','%RH');
+}
+function updateRecommendations(temp, humidity) {
+  const issues = [];
+  if (temp < limits.tempMin) issues.push(`Suhu ${num(temp)}°C berada di bawah batas minimum ${num(limits.tempMin)}°C.`);
+  if (temp > limits.tempMax) issues.push(`Suhu ${num(temp)}°C berada di atas batas maksimum ${num(limits.tempMax)}°C.`);
+  if (humidity < limits.humidityMin) issues.push(`Kelembapan ${num(humidity)}%RH berada di bawah batas minimum ${num(limits.humidityMin)}%RH.`);
+  if (humidity > limits.humidityMax) issues.push(`Kelembapan ${num(humidity)}%RH berada di atas batas maksimum ${num(limits.humidityMax)}%RH.`);
+  $('recommendationTitle').textContent = issues.length ? 'Ada parameter di luar ambang' : 'Pembacaan berada dalam ambang yang diatur';
+  $('recommendationText').textContent = issues.length ? 'Tinjau kondisi pengukuran dan bandingkan dengan protokol atau acuan penelitian sebelum mengambil tindakan.' : 'Kedua parameter saat ini berada dalam rentang yang diatur. Lanjutkan pemantauan dan evaluasi secara berkala.';
+  $('recommendationList').innerHTML = (issues.length ? issues : ['Periksa secara berkala apakah posisi sensor tetap sesuai rancangan pengamatan.','Pastikan ambang yang digunakan telah didukung sumber ilmiah atau protokol laboratorium.']).map(x=>`<li>${x}</li>`).join('');
+}
+function updateDIKW(temp, humidity) {
+  const s = calculateStats();
+  $('dikwData').textContent = `Pembacaan terbaru: suhu ${num(temp)}°C dan kelembapan ${num(humidity)}%RH. Jumlah rekaman lokal: ${historyData.length}.`;
+  $('dikwInformation').textContent = `Suhu ${temp < limits.tempMin ? 'di bawah' : temp > limits.tempMax ? 'di atas' : 'berada dalam'} rentang ${num(limits.tempMin)}–${num(limits.tempMax)}°C; kelembapan ${humidity < limits.humidityMin ? 'di bawah' : humidity > limits.humidityMax ? 'di atas' : 'berada dalam'} rentang ${num(limits.humidityMin)}–${num(limits.humidityMax)}%RH.`;
+  $('dikwKnowledge').textContent = s ? `Dari ${s.count} rekaman lokal, rata-rata suhu ${num(s.avgTemp)}°C dan rata-rata kelembapan ${num(s.avgHumidity)}%RH. ${s.violations} rekaman berada di luar salah satu ambang yang diatur.` : 'Belum cukup data untuk mengamati pola.';
+  $('dikwWisdom').textContent = statusFor(temp,humidity) === 'SESUAI AMBANG' ? 'Pertahankan pencatatan berkala, periksa konsistensi posisi sensor, dan evaluasi kesesuaian ambang terhadap protokol penelitian.' : 'Periksa kembali posisi dan kondisi sensor, validitas pembacaan, serta kondisi ruang. Tinjau protokol penelitian sebelum mengubah pengaturan lingkungan.';
+}
 async function fetchSensorData() {
-    try {
-        const response = await fetch(API_URL, {
-            cache: "no-store"
-        });
-
-        if (!response.ok) {
-            throw new Error("Server tidak merespons");
-        }
-
-        const data = await response.json();
-
-        const temp = Number(data.temperature);
-        const humidity = Number(data.humidity);
-
-        if (
-            !Number.isFinite(temp) ||
-            !Number.isFinite(humidity)
-        ) {
-            throw new Error("Data sensor tidak valid");
-        }
-
-        setConnection("Terhubung");
-
-        updateDashboard(temp, humidity);
-
-    } catch (error) {
-        console.error("Kesalahan sensor:", error);
-
-        setConnection("Menunggu koneksi sensor");
-    }
+  try {
+    const response = await fetch(API_URL,{cache:'no-store'});
+    const data = await response.json().catch(()=>({}));
+    if (!response.ok || data.success === false) throw new Error(data.error || `Endpoint merespons dengan status ${response.status}`);
+    const temp = Number(data.temperature), humidity = Number(data.humidity);
+    if (!Number.isFinite(temp) || !Number.isFinite(humidity) || temp < -40 || temp > 80 || humidity < 0 || humidity > 100) throw new Error('Nilai sensor tidak valid atau di luar rentang teknis pemeriksaan.');
+    updateConnection(true);
+    addReading(temp,humidity,data.timestamp);
+    updateCurrentReading(temp,humidity,data.timestamp);
+    updateKPI(); updateHistory(); renderCharts();
+  } catch (error) {
+    console.error('Kesalahan mengambil data sensor:',error);
+    updateConnection(false,error.message || 'Kesalahan tidak diketahui');
+  }
 }
-
-// Jalankan aplikasi
-document.addEventListener("DOMContentLoaded", () => {
-    fetchSensorData();
-
-    // Memperbarui data setiap 5 detik
-    setInterval(fetchSensorData, 5000);
-});
+function setPage(page) {
+  document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id===`page-${page}`));
+  document.querySelectorAll('.nav-link').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
+  const active = document.querySelector(`.nav-link[data-page="${page}"]`);
+  $('topbarTitle').textContent = active ? active.textContent.trim() : 'ORCHID MONITOR';
+  $('sidebar').classList.remove('open');
+  if (page === 'analytics') renderCharts();
+  if (page === 'history') updateHistory();
+  if (page === 'kpi') fillLimitsForm();
+  if (page === 'profile') renderProfile();
+  if (page === 'validation') renderValidation();
+  if (page === 'dikw' && lastReading) updateDIKW(lastReading.temp,lastReading.humidity);
+  history.replaceState(null,'',`#${page}`);
+}
+function fillLimitsForm() {
+  ['tempMin','tempMax','humidityMin','humidityMax'].forEach(id=>{ if($(id)) $(id).value=limits[id]; });
+}
+function fillProfileForm() {
+  const fields = {researchTitle:'title',orchidType:'orchidType',researchLocation:'location',researchRoom:'room',researchStage:'stage',sampleId:'sampleId',researchDate:'date',researchNotes:'notes'};
+  Object.entries(fields).forEach(([id,key])=>{if($(id)) $(id).value=profile[key]||'';});
+}
+function renderProfile() {
+  const title = profile.title || 'Profil penelitian belum diisi';
+  $('profilePreviewTitle').textContent = title;
+  const items = [ ['Objek/spesies',profile.orchidType],['Lokasi',profile.location],['Ruang',profile.room],['Kondisi/tahap',profile.stage],['Identitas sampel',profile.sampleId],['Tanggal mulai',profile.date],['Keterangan',profile.notes] ].filter(x=>x[1]);
+  $('profilePreview').innerHTML = items.length ? items.map(([k,v])=>`<div class="profile-item"><small>${k}</small><strong>${escapeHTML(v)}</strong></div>`).join('') : '<p>Lengkapi formulir untuk menampilkan informasi penelitian.</p>';
+}
+function escapeHTML(value) { return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function exportCSV(filename, headers, rows) {
+  const csv = [headers,...rows].map(row=>row.map(v=>`"${String(v ?? '').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url);
+}
+function renderValidation() {
+  $('validationBody').innerHTML = VALIDATION_DATA.map((r,i)=>`<tr><td>${i+1}</td><td>${r.time}</td><td>${num(r.temp)}</td><td>${num(r.in)}</td><td>${num(r.out)}</td><td>${num(r.rh,0)}</td><td>${num(r.refRh,0)}</td></tr>`).join('');
+  const mae = (key,ref) => VALIDATION_DATA.reduce((a,r)=>a+Math.abs(r[key]-r[ref]),0)/VALIDATION_DATA.length;
+  $('maeIn').textContent = num(mae('temp','in'),2);
+  $('maeOut').textContent = num(mae('temp','out'),2);
+  $('maeRh').textContent = num(mae('rh','refRh'),2);
+}
+function initEvents() {
+  document.querySelectorAll('.nav-link').forEach(btn=>btn.addEventListener('click',()=>setPage(btn.dataset.page)));
+  document.querySelectorAll('[data-go]').forEach(btn=>btn.addEventListener('click',()=>setPage(btn.dataset.go)));
+  $('menuToggle').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
+  $('chartPeriod').addEventListener('change',renderCharts);
+  $('limitsForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const next={tempMin:Number($('tempMin').value),tempMax:Number($('tempMax').value),humidityMin:Number($('humidityMin').value),humidityMax:Number($('humidityMax').value)};
+    if(!Object.values(next).every(Number.isFinite)||next.tempMin>=next.tempMax||next.humidityMin>=next.humidityMax){showToast('Periksa kembali batas minimum dan maksimum.');return;}
+    limits=next;saveJSON(STORAGE.limits,limits);updateKPI();renderCharts();if(lastReading)updateCurrentReading(lastReading.temp,lastReading.humidity,lastReading.timestamp);showToast('Ambang lingkungan berhasil disimpan pada browser ini.');
+  });
+  $('resetLimits').addEventListener('click',()=>{limits={...DEFAULT_LIMITS};saveJSON(STORAGE.limits,limits);fillLimitsForm();updateKPI();if(lastReading)updateCurrentReading(lastReading.temp,lastReading.humidity,lastReading.timestamp);showToast('Nilai awal ambang dipulihkan.');});
+  $('profileForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    profile={title:$('researchTitle').value.trim(),orchidType:$('orchidType').value.trim(),location:$('researchLocation').value.trim(),room:$('researchRoom').value.trim(),stage:$('researchStage').value.trim(),sampleId:$('sampleId').value.trim(),date:$('researchDate').value,notes:$('researchNotes').value.trim()};
+    saveJSON(STORAGE.profile,profile);renderProfile();showToast('Profil penelitian disimpan pada browser ini.');
+  });
+  $('resetProfile').addEventListener('click',()=>{if(!confirm('Kosongkan profil penelitian yang tersimpan di browser ini?'))return;profile={};saveJSON(STORAGE.profile,profile);fillProfileForm();renderProfile();showToast('Profil lokal dikosongkan.');});
+  $('exportHistory').addEventListener('click',()=>{
+    if(!historyData.length){showToast('Belum ada riwayat untuk diunduh.');return;}
+    exportCSV('orchid-monitor-riwayat.csv',['Waktu','Suhu (°C)','Kelembapan (%RH)','Status'],historyData.map(r=>[dateTime(r.timestamp),r.temp,r.humidity,r.status]));
+  });
+  $('clearHistory').addEventListener('click',()=>{if(!confirm('Hapus seluruh riwayat lokal pada browser ini? Tindakan ini tidak dapat dibatalkan.'))return;historyData=[];saveJSON(STORAGE.history,historyData);updateKPI();updateHistory();renderCharts();showToast('Riwayat lokal berhasil dihapus.');});
+  $('exportValidation').addEventListener('click',()=>exportCSV('orchid-monitor-validasi-dht22-htc2.csv',['Waktu','DHT22 Suhu °C','HTC-2 IN °C','HTC-2 OUT °C','DHT22 RH %','HTC-2 RH %'],VALIDATION_DATA.map(r=>[r.time,r.temp,r.in,r.out,r.rh,r.refRh])));
+  window.addEventListener('resize',()=>{clearTimeout(window._orchidResize);window._orchidResize=setTimeout(renderCharts,120);});
+  window.addEventListener('hashchange',()=>{const page=location.hash.replace('#','');if(document.getElementById(`page-${page}`))setPage(page);});
+}
+function init() {
+  $('todayLabel').textContent = new Date().toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+  fillLimitsForm(); fillProfileForm(); renderProfile(); renderValidation(); updateKPI(); updateHistory(); initEvents();
+  const initialPage=location.hash.replace('#','');
+  if(initialPage && document.getElementById(`page-${initialPage}`))setPage(initialPage);
+  fetchSensorData();
+  pollTimer=setInterval(fetchSensorData,POLL_INTERVAL_MS);
+}
+document.addEventListener('DOMContentLoaded',init);
