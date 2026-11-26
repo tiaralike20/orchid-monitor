@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#173f35">
+
+    <title>ORCHID MONITOR</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="brand">
+            <div class="logo">🌱</div>
+            <div>
+                <h1>ORCHID MONITOR</h1>
+                <p>SMART AGRICULTURE MONITORING SYSTEM</p>
+            </div>
+        </div>
+
+        <div class="connection">
+            <span id="connectionStatus">Menunggu koneksi</span>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <section class="welcome">
+            <p class="eyebrow">ICT 5B · KELOMPOK 6</p>
+            <h2>Environmental Monitoring Dashboard</h2>
+            <p>
+                Sistem pemantauan suhu dan kelembapan udara
+                pada ruang kultur jaringan anggrek.
+            </p>
+        </section>
+
+        <!-- MONITORING SENSOR -->
+
+        <section class="section">
+            <h2>Monitoring Real-Time</h2>
+
+            <div class="sensor-grid">
+
+                <div class="sensor-card">
+                    <p>Suhu Udara</p>
+                    <h3 id="temperature">-- °C</h3>
+                    <span>Sensor DHT22</span>
+                </div>
+
+                <div class="sensor-card">
+                    <p>Kelembapan Udara</p>
+                    <h3 id="humidity">-- %</h3>
+                    <span>Relative Humidity</span>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- STATUS LINGKUNGAN -->
+
+        <section class="section">
+            <h2>Status Lingkungan</h2>
+
+            <div class="status-card">
+                <h3 id="environmentStatus">
+                    Menunggu Data Sensor
+                </h3>
+
+                <p id="statusDescription">
+                    Status akan ditentukan berdasarkan
+                    rentang acuan lingkungan yang digunakan.
+                </p>
+            </div>
+        </section>
+
+        <!-- KPI -->
+
+        <section class="section">
+            <h2>Key Performance Indicators (KPI)</h2>
+
+            <div class="kpi-grid">
+
+                <div class="kpi-card">
+                    <p>Rata-rata Suhu</p>
+                    <h3 id="averageTemp">--</h3>
+                </div>
+
+                <div class="kpi-card">
+                    <p>Suhu Tertinggi</p>
+                    <h3 id="maxTemp">--</h3>
+                </div>
+
+                <div class="kpi-card">
+                    <p>Suhu Terendah</p>
+                    <h3 id="minTemp">--</h3>
+                </div>
+
+                <div class="kpi-card">
+                    <p>Kepatuhan Lingkungan</p>
+                    <h3 id="compliance">-- %</h3>
+                </div>
+
+                <div class="kpi-card">
+                    <p>Jumlah Pelanggaran</p>
+                    <h3 id="violations">0</h3>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- GRAFIK -->
+
+        <section class="section">
+            <h2>Grafik Perubahan Lingkungan</h2>
+
+            <div class="chart-card">
+                <canvas id="monitoringChart"></canvas>
+                <p id="chartMessage">
+                    Grafik akan ditampilkan setelah data sensor tersedia.
+                </p>
+            </div>
+        </section>
+
+        <!-- DIKW -->
+
+        <section class="section">
+            <h2>Analisis DIKW</h2>
+
+            <div class="dikw-grid">
+
+                <div class="dikw-card">
+                    <h3>DATA</h3>
+                    <p>Data mentah suhu dan kelembapan dari DHT22.</p>
+                </div>
+
+                <div class="dikw-card">
+                    <h3>INFORMATION</h3>
+                    <p>Pengolahan data menjadi grafik, statistik, dan KPI.</p>
+                </div>
+
+                <div class="dikw-card">
+                    <h3>KNOWLEDGE</h3>
+                    <p>Analisis pola dan penyimpangan kondisi lingkungan.</p>
+                </div>
+
+                <div class="dikw-card">
+                    <h3>WISDOM</h3>
+                    <p>Rekomendasi tindakan berdasarkan hasil analisis.</p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- REKOMENDASI -->
+
+        <section class="section">
+            <h2>Rekomendasi Sistem</h2>
+
+            <div class="recommendation-card">
+                <h3>Analisis Kondisi Lingkungan</h3>
+
+                <p id="recommendation">
+                    Rekomendasi akan muncul setelah
+                    sistem menerima dan menganalisis data.
+                </p>
+            </div>
+        </section>
+
+        <!-- RIWAYAT -->
+
+        <section class="section">
+            <h2>Riwayat Pengukuran</h2>
+
+            <div class="history-card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Suhu</th>
+                            <th>Kelembapan</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historyBody">
+                        <tr>
+                            <td colspan="4">
+                                Belum ada data pengukuran.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <h3>ORCHID MONITOR</h3>
+        <p>ICT 5B · KELOMPOK 6 · 2026</p>
+        <p>ESP32 · DHT22 · SMART AGRICULTURE</p>
+    </footer>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
