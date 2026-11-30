@@ -35,7 +35,26 @@ export default async (request, context) => {
 
       return number;
     }
+const statusResponse = await fetch(
+      `https://blynk.cloud/external/api/isHardwareConnected?token=${encodeURIComponent(token)}`
+    );
 
+    if (!statusResponse.ok) {
+      throw new Error("Status sensor tidak dapat diperiksa");
+    }
+
+    const sensorOnline = (await statusResponse.text()).trim();
+
+    if (sensorOnline === "false") {
+      return Response.json(
+        { success: false, sensorOnline: false },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    if (sensorOnline !== "true") {
+      throw new Error("Respons status sensor tidak valid");
+    }
     const [temperature, humidity] = await Promise.all([
       getPin("V0"),
       getPin("V1")
