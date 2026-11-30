@@ -233,6 +233,13 @@ async function fetchSensorData() {
   try {
     const response = await fetch(API_URL,{cache:'no-store'});
     const data = await response.json().catch(()=>({}));
+    if (data.sensorOnline === false) {
+      updateConnection(false, 'ESP32 tidak terhubung ke Blynk');
+      $('connectionStatus').textContent = 'Sensor offline';
+      $('sidebarConnection').textContent = 'Sensor offline';
+      $('monitorConnection').textContent = 'Sensor offline';
+      return;
+    }
     if (!response.ok || data.success === false) throw new Error(data.error || `Endpoint merespons dengan status ${response.status}`);
     const temp = Number(data.temperature), humidity = Number(data.humidity);
     if (!Number.isFinite(temp) || !Number.isFinite(humidity) || temp < -40 || temp > 80 || humidity < 0 || humidity > 100) throw new Error('Nilai sensor tidak valid atau di luar rentang teknis pemeriksaan.');
