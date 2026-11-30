@@ -108,8 +108,16 @@
         </section>
 
         <section class="page" id="page-validation">
-          <div class="page-intro"><span class="eyebrow dark">SENSOR COMPARISON</span><h1>Validasi Sensor</h1><p>Perbandingan pembacaan DHT22 dengan HTC-2 berdasarkan 10 data pengukuran yang telah dicatat.</p></div>
-          <div class="notice info-notice"><strong>Dataset:</strong> 26 November 2026, pukul 14.16–14.25. Pembacaan HTC-2 IN dan OUT dipertahankan terpisah. Posisi fisik DHT22 terhadap kedua titik HTC-2 belum dikonfirmasi.</div>
+         <div class="page-intro">
+  <h1>Validasi Sensor</h1>
+  <p>Perbandingan 20 pasang pembacaan DHT22 dan HTC-2.</p>
+</div>
+<div class="notice info-notice">
+  <p><strong>Sesi 1 (13.40–13.49 WIB)</strong> digunakan untuk menghitung koreksi. <strong>Sesi 2 (13.50–13.59 WIB)</strong> digunakan untuk menguji koreksi di Excel.</p>
+  <p><strong>Suhu terhadap HTC-2 IN:</strong> rata-rata selisih absolut turun dari 0,41 °C menjadi 0,14 °C.</p>
+  <p><strong>Kelembapan terhadap HTC-2:</strong> rata-rata selisih absolut turun dari 4,52 menjadi 1,59 poin persentase.</p>
+  <p>Dashboard utama menampilkan bacaan asli DHT22. Kartu MAE di bawah merangkum selisih bacaan asli dari 20 pengukuran.</p>
+</div>
           <div class="stat-grid three"><article class="stat-card"><span>MAE suhu vs IN</span><strong id="maeIn">1,45</strong><small>°C</small></article><article class="stat-card"><span>MAE suhu vs OUT</span><strong id="maeOut">0,36</strong><small>°C</small></article><article class="stat-card"><span>MAE kelembapan</span><strong id="maeRh">9,90</strong><small>poin persentase</small></article></div>
           <div class="card table-card"><div class="card-heading"><div><h3>Data pengukuran pembanding</h3><p>Nilai sebagaimana dicatat saat pengujian</p></div><button class="secondary-button" id="exportValidation">Unduh CSV</button></div><div class="table-scroll"><table><thead><tr><th>No.</th><th>Waktu</th><th>DHT22 °C</th><th>HTC-2 IN °C</th><th>HTC-2 OUT °C</th><th>DHT22 RH</th><th>HTC-2 RH</th></tr></thead><tbody id="validationBody"></tbody></table></div></div>
           <div class="card settings-card"><h3>Interpretasi metrik</h3><div class="definition-list"><p><strong>MAE:</strong> rata-rata selisih absolut antara DHT22 dan alat pembanding.</p><p><strong>RMSE:</strong> akar dari rata-rata kuadrat selisih.</p><p><strong>Bias:</strong> rata-rata DHT22 dikurangi rata-rata alat pembanding; nilai negatif berarti rata-rata DHT22 lebih rendah.</p></div><p class="form-hint">HTC-2 diperlakukan sebagai alat pembanding, bukan standar acuan tersertifikasi yang status kalibrasinya telah diverifikasi. Ini merupakan uji perbandingan awal, bukan sertifikat kalibrasi atau bukti akurasi absolut.</p></div>
