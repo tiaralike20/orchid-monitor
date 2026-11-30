@@ -12,16 +12,26 @@ const STORAGE = {
 };
 const DEFAULT_LIMITS = { tempMin: 20, tempMax: 28, humidityMin: 50, humidityMax: 80 };
 const VALIDATION_DATA = [
-  { time:'14:16', temp:22.9, in:24.2, out:21.5, rh:61, refRh:54 },
-  { time:'14:17', temp:22.9, in:24.2, out:23.3, rh:63, refRh:53 },
-  { time:'14:18', temp:22.9, in:24.2, out:23.0, rh:64, refRh:53 },
-  { time:'14:19', temp:22.9, in:24.2, out:22.6, rh:64, refRh:53 },
-  { time:'14:20', temp:22.8, in:24.2, out:22.4, rh:63, refRh:53 },
-  { time:'14:21', temp:22.6, in:24.1, out:22.1, rh:63, refRh:52 },
-  { time:'14:22', temp:22.5, in:24.1, out:22.7, rh:63, refRh:52 },
-  { time:'14:23', temp:22.5, in:24.1, out:22.5, rh:62, refRh:52 },
-  { time:'14:24', temp:22.4, in:24.0, out:22.5, rh:62, refRh:52 },
-  { time:'14:25', temp:22.3, in:23.9, out:22.5, rh:61, refRh:53 }
+  { time: '13:40', temp: 25.1, in: 24.5, out: 24.1, rh: 64.0, refRh: 63 },
+  { time: '13:41', temp: 25.1, in: 24.5, out: 24.1, rh: 63.7, refRh: 62 },
+  { time: '13:42', temp: 24.9, in: 24.3, out: 24.0, rh: 63.5, refRh: 62 },
+  { time: '13:43', temp: 24.8, in: 24.2, out: 23.9, rh: 64.4, refRh: 61 },
+  { time: '13:44', temp: 24.7, in: 24.1, out: 23.7, rh: 66.1, refRh: 61 },
+  { time: '13:45', temp: 24.7, in: 24.1, out: 24.5, rh: 67.7, refRh: 61 },
+  { time: '13:46', temp: 24.5, in: 24.0, out: 24.2, rh: 68.7, refRh: 62 },
+  { time: '13:47', temp: 24.4, in: 24.0, out: 23.9, rh: 70.0, refRh: 62 },
+  { time: '13:48', temp: 24.3, in: 24.0, out: 23.7, rh: 69.0, refRh: 62 },
+  { time: '13:49', temp: 24.3, in: 23.9, out: 23.5, rh: 68.4, refRh: 63 },
+  { time: '13:50', temp: 24.2, in: 23.9, out: 23.4, rh: 67.1, refRh: 63 },
+  { time: '13:51', temp: 24.2, in: 23.9, out: 23.3, rh: 66.2, refRh: 63 },
+  { time: '13:52', temp: 24.1, in: 23.8, out: 23.3, rh: 65.7, refRh: 63 },
+  { time: '13:53', temp: 24.1, in: 23.7, out: 23.2, rh: 65.0, refRh: 62 },
+  { time: '13:54', temp: 24.1, in: 23.7, out: 23.1, rh: 64.6, refRh: 62 },
+  { time: '13:55', temp: 24.0, in: 23.7, out: 23.0, rh: 65.7, refRh: 62 },
+  { time: '13:56', temp: 24.0, in: 23.6, out: 23.0, rh: 67.2, refRh: 62 },
+  { time: '13:57', temp: 24.1, in: 23.6, out: 23.0, rh: 68.2, refRh: 62 },
+  { time: '13:58', temp: 24.1, in: 23.5, out: 23.0, rh: 69.0, refRh: 62 },
+  { time: '13:59', temp: 24.1, in: 23.5, out: 23.0, rh: 70.5, refRh: 63 }
 ];
 
 const $ = (id) => document.getElementById(id);
