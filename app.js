@@ -857,3 +857,171 @@ markSensorUnavailable = function () {
   setText('dikwWisdom',
     'Tunggu data terbaru sebelum mengambil keputusan.');
 };
+
+// ==================================================
+// ORCHID MONITOR V5 - ENVIRONMENTAL REFERENCES
+// ==================================================
+
+const REFERENCE_KEY = 'orchidMonitorReferenceV5';
+
+const ENV_REFERENCES = {
+  field: {
+    tempMin: 24,
+    tempMax: 25.1,
+    humidityMin: 63.5,
+    humidityMax: 70.5
+  },
+  literature: {
+    tempMin: 23,
+    tempMax: 27,
+    humidityMin: 70,
+    humidityMax: 85
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  const form = $('limitsForm');
+  if (!form) return;
+
+  const panel = document.createElement('div');
+
+  panel.style.marginBottom = '20px';
+
+  panel.innerHTML = `
+    <label for="referenceMode">
+      <strong>Dasar Acuan Lingkungan</strong>
+    </label>
+
+    <select id="referenceMode"
+      style="width:100%;margin-top:10px;padding:12px;
+      border:1px solid #dce5df;border-radius:10px;
+      background:#f5f8f6;color:#173f35;">
+
+      <option value="field">
+        Pengamatan Lapangan
+      </option>
+
+      <option value="literature">
+        Literatur Ilmiah
+      </option>
+
+      <option value="custom">
+        Pengaturan Manual
+      </option>
+
+    </select>
+
+    <p id="referenceDescription"
+      style="font-size:13px;line-height:1.7;
+      margin-top:12px;">
+    </p>
+  `;
+
+  form.before(panel);
+
+  const selector = $('referenceMode');
+
+  const fields = [
+    'tempMin',
+    'tempMax',
+    'humidityMin',
+    'humidityMax'
+  ];
+
+  function applyReference(mode) {
+
+    saveJSON(REFERENCE_KEY, mode);
+
+    if (ENV_REFERENCES[mode]) {
+      limits = { ...ENV_REFERENCES[mode] };
+      saveJSON(STORAGE.limits, limits);
+    }
+
+    fillLimitsForm();
+
+    fields.forEach(id => {
+      $(id).readOnly = mode !== 'custom';
+    });
+
+    if (mode === 'field') {
+
+      setText('referenceDescription',
+        'Acuan pengamatan: 20 pembacaan DHT22 pada pukul 13.40–13.59 WIB. Suhu 24–25,1°C dan kelembapan 63,5–70,5% RH. Rentang ini menggambarkan kondisi terukur, bukan kondisi optimal pertumbuhan.'
+      );
+
+    } else if (mode === 'literature') {
+
+      $('referenceDescription').innerHTML = `
+        Acuan literatur: Harahap et al. (2026),
+        aklimatisasi bibit Dendrobium.
+        Suhu 23–27°C dan kelembapan 70–85% RH.
+        <a href="https://doi.org/10.5614/joki.2026.18.2.1"
+          target="_blank" rel="noopener noreferrer">
+          Lihat jurnal ilmiah
+        </a>.
+      `;
+
+    } else {
+
+      setText('referenceDescription',
+        'Ambang lingkungan ditentukan secara manual sesuai kebutuhan penelitian.'
+      );
+
+    }
+
+    setText('limitsMessage',
+      'Perhitungan KPI mengikuti dasar acuan yang dipilih.'
+    );
+
+    updateKPI();
+    updateHistory();
+    renderCharts();
+
+    if (lastReading) {
+      updateCurrentReading(
+        lastReading.temp,
+        lastReading.humidity,
+        lastReading.timestamp
+      );
+    }
+
+    if (sensorState !== 'online') {
+      markSensorUnavailable();
+    }
+  }
+
+  selector.value = loadJSON(
+    REFERENCE_KEY, 'literature'
+  );
+
+  if (!['field', 'literature', 'custom']
+    .includes(selector.value)) {
+    selector.value = 'literature';
+  }
+
+  selector.addEventListener('change', () => {
+    applyReference(selector.value);
+    showToast('Acuan lingkungan diperbarui.');
+  });
+
+  form.addEventListener('submit', () => {
+    applyReference(selector.value);
+  });
+
+  $('resetLimits').addEventListener('click', () => {
+    selector.value = 'literature';
+    applyReference('literature');
+  });
+
+  const oldTag = form.parentElement
+    .querySelector('.tag.provisional');
+
+  if (oldTag) {
+    oldTag.textContent = 'Acuan lingkungan';
+    oldTag.className = 'tag';
+  }
+
+  applyReference(selector.value);
+
+});
