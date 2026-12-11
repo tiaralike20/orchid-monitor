@@ -328,3 +328,407 @@ function init() {
   pollTimer=setInterval(fetchSensorData,POLL_INTERVAL_MS);
 }
 document.addEventListener('DOMContentLoaded',init);
+
+// ==================================================
+// ORCHID MONITOR V3 - SYSTEM RELIABILITY UPDATE
+// ==================================================
+
+const DATA_TIMEOUT_MS = 15000;
+let requestRunning = false;
+let sensorState = 'waiting';
+let connectionDetails = {};
+
+function setText(id, value) {
+  const element = $(id);
+  if (element) element.textContent = value;
+}
+
+function updateConnection(online, message = '', details = {}) {
+  connectionDetails = details;
+
+  sensorState = online
+    ? 'online'
+    : details.api === true
+      ? 'offline'
+      : 'unknown';
+
+  const label = online
+    ? 'Online'
+    : sensorState === 'offline'
+      ? 'Sensor Offline'
+      : 'Koneksi Bermasalah';
+
+  const css = online ? 'online' : 'offline';
+
+  if ($('connectionStatus')) {
+    $('connectionStatus').innerHTML =
+      `<i class="status-dot ${css}"></i> ${label}`;
+  }
+
+  if ($('sidebarDot')) {
+    $('sidebarDot').className = `pulse-dot ${css}`;
+  }
+
+  setText('sidebarConnection', label);
+  setText('monitorConnection', label);
+
+  setText('apiState',
+    details.api === true ? 'Berhasil' :
+    details.api === false ? 'Gagal' : 'Belum terverifikasi'
+  );
+
+  setText('blynkState',
+    details.blynk === true ? 'Terhubung' :
+    details.blynk === false ? 'Tidak terhubung' :
+    'Belum terverifikasi'
+  );
+
+  setText('espState',
+    details.hardware === true ? 'Online' :
+    details.hardware === false ? 'Offline' :
+    'Belum terverifikasi'
+  );
+
+  lastErrorMessage = online
+    ? 'Tidak ada kesalahan'
+    : message || 'Data sensor belum tersedia';
+
+  setText('lastError', lastErrorMessage);
+
+  if (!online) markSensorUnavailable();
+}
+
+function markSensorUnavailable() {
+  const label = sensorState === 'offline'
+    ? 'SENSOR OFFLINE'
+    : 'STATUS TIDAK DIKETAHUI';
+
+  setText('environmentStatus', label);
+  setText('statusBadge', label);
+
+  if ($('statusBadge')) {
+    $('statusBadge').className = 'status-badge alert';
+  }
+
+  setText('tempStatus', 'Tidak ada data terbaru');
+  setText('humidityStatus', 'Tidak ada data terbaru');
+
+  setText('statusDescription',
+    'Data terbaru belum tersedia. Nilai sebelumnya bukan pembacaan real-time.'
+  );
+
+  setText('dataSource', 'Data tidak diperbarui');
+
+  setText('recommendationTitle',
+    'Periksa koneksi sistem monitoring'
+  );
+
+  setText('recommendationText',
+    'Pastikan ESP32, sensor DHT22, WiFi, dan Blynk berfungsi dengan baik.'
+  );
+
+  if ($('recommendationList')) {
+    $('recommendationList').innerHTML =
+      '<li>Periksa sumber daya ESP32.</li>' +
+      '<li>Periksa koneksi WiFi dan Blynk.</li>' +
+      '<li>Tunggu sampai data terbaru diterima.</li>';
+  }
+
+  setText('dikwData',
+    'Data sensor terbaru belum tersedia.'
+  );
+
+  setText('dikwInformation',
+    'Kondisi lingkungan saat ini belum dapat dipastikan.'
+  );
+
+  setText('dikwWisdom',
+    'Pulihkan koneksi sebelum mengambil keputusan berdasarkan data sensor.'
+  );
+}
+
+function addReading(temp, humidity, timestamp, sequence, latency) {
+  const stamp = new Date(timestamp).toISOString();
+
+  const entry = {
+    timestamp: stamp,
+    temp,
+    humidity,
+    sequence: String(sequence),
+    latency: Number.isFinite(latency) ? latency : null,
+    status: statusFor(temp, humidity)
+  };
+
+  lastReading = entry;
+
+  const duplicate = historyData.some(r =>
+    r.timestamp === stamp
+  );
+
+  if (duplicate) return false;
+
+  historyData.push(entry);
+
+  if (historyData.length > MAX_HISTORY) {
+    historyData = historyData.slice(-MAX_HISTORY);
+  }
+
+  saveJSON(STORAGE.history, historyData);
+  return true;
+}
+
+async function fetchSensorData() {
+  if (requestRunning) return;
+  requestRunning = true;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(), 8000
+  );
+
+  try {
+    const response = await fetch(API_URL, {
+      cache: 'no-store',
+      signal: controller.signal
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || data.success === false) {
+      updateConnection(
+        false,
+        data.error || 'Endpoint API gagal',
+        {
+          api: false,
+          hardware: data.hardwareOnline
+        }
+      );
+      return;
+    }
+
+    if (data.sensorOnline !== true) {
+      updateConnection(
+        false,
+        data.error || 'Data sensor tidak terbaru',
+        {
+          api: true,
+          blynk: true,
+          hardware: data.hardwareOnline
+        }
+      );
+      return;
+    }
+
+    const temp = Number(data.temperature);
+    const humidity = Number(data.humidity);
+    const sampleTime = Date.parse(data.timestamp);
+
+    if (
+      data.temperature == null ||
+      data.humidity == null ||
+      data.temperature === '' ||
+      data.humidity === '' ||
+      !Number.isFinite(temp) ||
+      !Number.isFinite(humidity) ||
+      temp < -40 || temp > 80 ||
+      humidity < 0 || humidity > 100
+    ) {
+      updateConnection(false, 'Pembacaan sensor tidak valid', {
+        api: true,
+        blynk: true,
+        hardware: data.hardwareOnline
+      });
+      return;
+    }
+
+    const serverTime = Date.parse(data.receivedAt);
+    const referenceTime = Number.isFinite(serverTime)
+      ? serverTime : Date.now();
+
+    const age = referenceTime - sampleTime;
+
+    if (
+      !Number.isFinite(sampleTime) ||
+      age > DATA_TIMEOUT_MS ||
+      age < -5000
+    ) {
+      updateConnection(false, 'Timestamp tidak valid atau data sudah lama', {
+        api: true,
+        blynk: true,
+        hardware: data.hardwareOnline
+      });
+      return;
+    }
+
+    if (
+      data.sequence == null ||
+      String(data.sequence).trim() === ''
+    ) {
+      updateConnection(false, 'Sequence belum tersedia', {
+        api: true,
+        blynk: true,
+        hardware: data.hardwareOnline
+      });
+      return;
+    }
+
+    updateConnection(true, '', {
+      api: true,
+      blynk: true,
+      hardware: data.hardwareOnline
+    });
+
+    addReading(
+      temp,
+      humidity,
+      data.timestamp,
+      data.sequence,
+      age
+    );
+
+    updateCurrentReading(
+      temp,
+      humidity,
+      data.timestamp
+    );
+
+    setText('dataSource', 'Blynk · V0, V1, V2, V3');
+
+    updateKPI();
+    updateHistory();
+    renderCharts();
+
+  } catch (error) {
+    console.error('Monitoring error:', error);
+
+    updateConnection(
+      false,
+      error.name === 'AbortError'
+        ? 'Waktu permintaan API habis'
+        : error.message,
+      { api: false }
+    );
+
+  } finally {
+    clearTimeout(timeout);
+    requestRunning = false;
+  }
+}
+
+function updateHistory() {
+  const body = $('historyBody');
+  if (!body) return;
+
+  setText(
+    'historyCount',
+    `${historyData.length.toLocaleString('id-ID')} rekaman`
+  );
+
+  if (!historyData.length) {
+    body.innerHTML =
+      '<tr><td colspan="5" class="empty-cell">Belum ada rekaman sensor.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = historyData
+    .slice()
+    .reverse()
+    .slice(0, 150)
+    .map((r, i) => {
+      const status = statusFor(r.temp, r.humidity);
+      const css = status === 'SESUAI AMBANG'
+        ? 'good' : 'provisional';
+
+      return `<tr>
+        <td>${i + 1}</td>
+        <td>${dateTime(r.timestamp)}</td>
+        <td>${num(r.temp)}</td>
+        <td>${num(r.humidity)}</td>
+        <td><span class="tag ${css}">${status}</span></td>
+      </tr>`;
+    }).join('');
+}
+
+function renderValidation() {
+  $('validationBody').innerHTML = VALIDATION_DATA
+    .map((r, i) => `<tr>
+      <td>${i + 1}</td>
+      <td>${r.time}</td>
+      <td>${num(r.temp)}</td>
+      <td>${num(r.in)}</td>
+      <td>${num(r.out)}</td>
+      <td>${num(r.rh, 1)}</td>
+      <td>${num(r.refRh, 0)}</td>
+    </tr>`).join('');
+
+  const mae = (key, ref) =>
+    VALIDATION_DATA.reduce(
+      (a, r) => a + Math.abs(r[key] - r[ref]), 0
+    ) / VALIDATION_DATA.length;
+
+  setText('maeIn', num(mae('temp', 'in'), 2));
+  setText('maeOut', num(mae('temp', 'out'), 2));
+  setText('maeRh', num(mae('rh', 'refRh'), 2));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  ['limitsForm', 'resetLimits'].forEach(id => {
+    const element = $(id);
+    if (!element) return;
+
+    element.addEventListener(
+      id === 'limitsForm' ? 'submit' : 'click',
+      () => {
+        updateHistory();
+        if (sensorState !== 'online') {
+          markSensorUnavailable();
+        }
+      }
+    );
+  });
+
+  document.querySelectorAll('.nav-link').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (sensorState !== 'online') {
+        markSensorUnavailable();
+      }
+    });
+  });
+
+  const oldButton = $('exportHistory');
+
+  if (oldButton) {
+    const newButton = oldButton.cloneNode(true);
+    oldButton.replaceWith(newButton);
+
+    newButton.addEventListener('click', () => {
+      if (!historyData.length) {
+        showToast('Belum ada riwayat untuk diunduh.');
+        return;
+      }
+
+      exportCSV(
+        'orchid-monitor-riwayat-v3.csv',
+        [
+          'Waktu',
+          'Timestamp UTC',
+          'Sequence',
+          'Suhu (C)',
+          'Kelembapan (%RH)',
+          'Usia Data saat API (ms)',
+          'Status'
+        ],
+        historyData.map(r => [
+          dateTime(r.timestamp),
+          r.timestamp,
+          r.sequence ?? '',
+          r.temp,
+          r.humidity,
+          r.latency ?? '',
+          statusFor(r.temp, r.humidity)
+        ])
+      );
+    });
+  }
+});
