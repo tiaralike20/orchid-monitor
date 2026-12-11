@@ -1,94 +1,128 @@
 export default async (request, context) => {
   const token = process.env.BLYNK_AUTH_TOKEN;
+  const MAX_DATA_AGE = 15000;
+
+  function reply(data, status = 200) {
+    return new Response(JSON.stringify(data), {
+      status,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      }
+    });
+  }
 
   if (!token) {
-    return new Response(
-      JSON.stringify({
-        error: "Blynk token belum dikonfigurasi"
-      }),
-      {
-        status: 500,
-        headers: {
-          "Content-Type": "application/json"
-        }
-      }
-    );
+    return reply({
+      success: false,
+      error: "Blynk token belum dikonfigurasi"
+    }, 500);
   }
 
   try {
-    async function getPin(pin) {
-      const url =
-        `https://blynk.cloud/external/api/get?token=${encodeURIComponent(token)}&${pin}`;
+    const base = "https://blynk.cloud/external/api";
+    const auth = encodeURIComponent(token);
 
-      const response = await fetch(url);
+    async function getPin(pin) {
+      const response = await fetch(
+        `${base}/get?token=${auth}&${pin}`,
+        { cache: "no-store" }
+      );
 
       if (!response.ok) {
         throw new Error(`Gagal mengambil data ${pin}`);
       }
 
-      const value = await response.text();
-      const number = Number(value.trim());
-
-      if (!Number.isFinite(number)) {
-        throw new Error(`Data ${pin} tidak valid`);
-      }
-
-      return number;
+      return (await response.text()).trim();
     }
-const statusResponse = await fetch(
-      `https://blynk.cloud/external/api/isHardwareConnected?token=${encodeURIComponent(token)}`
+
+    const statusResponse = await fetch(
+      `${base}/isHardwareConnected?token=${auth}`,
+      { cache: "no-store" }
     );
 
     if (!statusResponse.ok) {
-      throw new Error("Status sensor tidak dapat diperiksa");
+      throw new Error("Status ESP32 tidak dapat diperiksa");
     }
 
-    const sensorOnline = (await statusResponse.text()).trim();
+    const connection = (await statusResponse.text()).trim();
 
-    if (sensorOnline === "false") {
-      return Response.json(
-        { success: false, sensorOnline: false },
-        { headers: { "Cache-Control": "no-store" } }
-      );
+    if (connection === "false") {
+      return reply({
+        success: false,
+        sensorOnline: false,
+        hardwareOnline: false,
+        error: "ESP32 tidak terhubung ke Blynk"
+      });
     }
 
-    if (sensorOnline !== "true") {
-      throw new Error("Respons status sensor tidak valid");
+    if (connection !== "true") {
+      throw new Error("Respons koneksi tidak valid");
     }
-    const [temperature, humidity] = await Promise.all([
-      getPin("V0"),
-      getPin("V1")
-    ]);
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        temperature,
-        humidity,
-        timestamp: new Date().toISOString(),
-        source: "Blynk"
-      }),
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "no-store"
-        }
-      }
-    );
+    const [temp, hum, timestamp, sequence] =
+      await Promise.all([
+        getPin("V0"),
+        getPin("V1"),
+        getPin("V2"),
+        getPin("V3")
+      ]);
+
+    const temperature = Number(temp);
+    const humidity = Number(hum);
+    const sampleTime = Date.parse(timestamp);
+
+    if (
+      !temp || !hum ||
+      !Number.isFinite(temperature) ||
+      !Number.isFinite(humidity) ||
+      temperature < -40 ||
+      temperature > 80 ||
+      humidity < 0 ||
+      humidity > 100
+    ) {
+      throw new Error("Data sensor tidak valid");
+    }
+
+    if (
+      !Number.isFinite(sampleTime) ||
+      !/^\d+$/.test(sequence)
+    ) {
+      throw new Error("Timestamp atau sequence tidak valid");
+    }
+
+    const receivedAt = Date.now();
+    const latency = receivedAt - sampleTime;
+
+    if (latency > MAX_DATA_AGE || latency < 0) {
+      return reply({
+        success: false,
+        sensorOnline: false,
+        hardwareOnline: true,
+        timestamp,
+        sequence,
+        error: "Data sensor tidak terbaru atau waktu tidak sinkron"
+      });
+    }
+
+    return reply({
+      success: true,
+      sensorOnline: true,
+      hardwareOnline: true,
+      temperature,
+      humidity,
+      timestamp,
+      sequence,
+      receivedAt: new Date(receivedAt).toISOString(),
+      latency,
+      source: "Blynk"
+    });
 
   } catch (error) {
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message
-      }),
-      {
-        status: 502,
-        headers: {
-          "Content-Type": "application/json"
-        }
-      }
-    );
+    return reply({
+      success: false,
+      sensorOnline: null,
+      error: error.message
+    }, 502);
   }
 };
