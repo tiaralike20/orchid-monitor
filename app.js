@@ -732,3 +732,128 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+
+// ==================================================
+// ORCHID MONITOR V4 - LAST DATA RETENTION
+// ==================================================
+
+const LAST_READING_KEY = 'orchidMonitorLastReadingV4';
+
+const previousAddReading = addReading;
+const previousUpdateConnection = updateConnection;
+
+addReading = function (
+  temp, humidity, timestamp, sequence, latency
+) {
+  const result = previousAddReading(
+    temp, humidity, timestamp, sequence, latency
+  );
+
+  saveJSON(LAST_READING_KEY, lastReading);
+  return result;
+};
+
+updateConnection = function (
+  online, message = '', details = {}
+) {
+  previousUpdateConnection(
+    online, message, details
+  );
+
+  const label = online ? 'Online' : 'Offline';
+  const css = online ? 'online' : 'offline';
+
+  if ($('connectionStatus')) {
+    $('connectionStatus').innerHTML =
+      `<i class="status-dot ${css}"></i> ${label}`;
+  }
+
+  if ($('sidebarDot')) {
+    $('sidebarDot').className = `pulse-dot ${css}`;
+  }
+
+  setText('sidebarConnection', label);
+  setText('monitorConnection', label);
+};
+
+markSensorUnavailable = function () {
+
+  if (!lastReading) {
+    lastReading = loadJSON(
+      LAST_READING_KEY, null
+    ) || historyData[historyData.length - 1] || null;
+  }
+
+  if (
+    lastReading &&
+    Number.isFinite(lastReading.temp) &&
+    Number.isFinite(lastReading.humidity) &&
+    Number.isFinite(Date.parse(lastReading.timestamp))
+  ) {
+    updateCurrentReading(
+      lastReading.temp,
+      lastReading.humidity,
+      lastReading.timestamp
+    );
+
+    setText('tempStatus', 'Data terakhir');
+    setText('humidityStatus', 'Data terakhir');
+
+    setText('monitorTempRange',
+      'Data terakhir - tidak real-time');
+
+    setText('monitorHumidityRange',
+      'Data terakhir - tidak real-time');
+
+    setText('lastUpdated',
+      'Pembaruan terakhir: ' +
+      dateTime(lastReading.timestamp));
+
+    setText('monitorTimestamp',
+      dateTime(lastReading.timestamp));
+
+    setText('dataSource',
+      'Blynk - data terakhir tersimpan');
+
+    setText('statusDescription',
+      'Sistem sedang offline. Data yang ditampilkan merupakan pembacaan terakhir, bukan kondisi real-time.');
+
+    setText('dikwData',
+      `Data terakhir: suhu ${num(lastReading.temp)}°C dan kelembapan ${num(lastReading.humidity)}%RH.`
+    );
+
+  } else {
+    setText('tempStatus', 'Belum ada data tersimpan');
+    setText('humidityStatus', 'Belum ada data tersimpan');
+    setText('statusDescription',
+      'Sistem offline dan belum memiliki data tersimpan.');
+    setText('dataSource', 'Belum ada data');
+    setText('dikwData', 'Belum ada data sensor tersimpan.');
+  }
+
+  setText('environmentStatus', 'OFFLINE');
+  setText('statusBadge', 'OFFLINE');
+
+  if ($('statusBadge')) {
+    $('statusBadge').className = 'status-badge alert';
+  }
+
+  setText('recommendationTitle',
+    'Sistem sedang offline');
+
+  setText('recommendationText',
+    'Pulihkan koneksi untuk memperoleh pembacaan terbaru.');
+
+  if ($('recommendationList')) {
+    $('recommendationList').innerHTML =
+      '<li>Periksa sumber daya ESP32.</li>' +
+      '<li>Periksa koneksi WiFi dan Blynk.</li>' +
+      '<li>Tunggu pembaruan data otomatis.</li>';
+  }
+
+  setText('dikwInformation',
+    'Kondisi lingkungan saat ini belum dapat dipastikan.');
+
+  setText('dikwWisdom',
+    'Tunggu data terbaru sebelum mengambil keputusan.');
+};
