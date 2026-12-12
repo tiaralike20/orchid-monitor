@@ -1,4 +1,4 @@
-const CACHE = 'orchid-monitor-v3';
+const CACHE = 'orchid-monitor-v6';
 
 const ASSETS = [
   '/index.html',

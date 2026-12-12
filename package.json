@@ -1,0 +1,8 @@
+{
+  "name": "orchid-monitor",
+  "version": "6.0.0",
+  "private": true,
+  "dependencies": {
+    "@netlify/blobs": "11.1.13"
+  }
+}

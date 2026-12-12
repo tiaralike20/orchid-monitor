@@ -41,124 +41,814 @@
     <main class="main-area">
       <header class="topbar">
         <button class="menu-toggle" id="menuToggle" aria-label="Buka navigasi">☰</button>
-        <div><div class="topbar-title" id="topbarTitle">Beranda</div><div class="topbar-subtitle">Sistem pemantauan lingkungan bibit anggrek hasil kultur jaringan</div></div>
-        <div class="topbar-right"><span class="connection-pill" id="connectionStatus"><i class="status-dot"></i> Menunggu data</span><span class="date-label" id="todayLabel">—</span></div>
+        <div>
+          <div class="topbar-title" id="topbarTitle">Beranda</div>
+          <div class="topbar-subtitle">Sistem pemantauan lingkungan bibit anggrek hasil kultur jaringan</div>
+        </div>
+        <div class="topbar-right">
+          <span class="connection-pill" id="connectionStatus"><i class="status-dot"></i> Menunggu data</span>
+          <span class="date-label" id="todayLabel">—</span>
+        </div>
       </header>
 
       <div class="content-wrap">
+
+        <!-- BERANDA -->
+
         <section class="page active" id="page-dashboard">
           <div class="hero-panel">
-            <div class="hero-copy"><span class="eyebrow">ICT 5B · KELOMPOK 6</span><h1>Pemantauan Lingkungan<br><em>ORCHID MONITOR</em></h1><p>Sistem pemantauan suhu dan kelembapan udara pada bibit anggrek hasil bioteknologi kultur jaringan berbasis ESP32 dan dashboard KPI.</p><div class="hero-meta"><span>● Data sensor melalui Blynk</span><span>● Pembaruan otomatis</span></div></div>
+            <div class="hero-copy">
+              <span class="eyebrow">ICT 5B · KELOMPOK 6</span>
+              <h1>Pemantauan Lingkungan<br><em>ORCHID MONITOR</em></h1>
+              <p>Sistem pemantauan suhu dan kelembapan udara pada bibit anggrek hasil bioteknologi kultur jaringan berbasis ESP32 dan dashboard KPI.</p>
+              <div class="hero-meta">
+                <span>● Data sensor melalui Blynk</span>
+                <span>● Pembaruan otomatis</span>
+              </div>
+            </div>
             <div class="hero-flower" aria-hidden="true">✿</div>
           </div>
-          <div class="section-heading"><div><span class="eyebrow dark">PEMANTAUAN LANGSUNG</span><h2>Kondisi lingkungan saat ini</h2></div><span class="updated-label" id="lastUpdated">Belum ada pembaruan</span></div>
+
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow dark">PEMANTAUAN LANGSUNG</span>
+              <h2>Kondisi lingkungan saat ini</h2>
+            </div>
+            <span class="updated-label" id="lastUpdated">Belum ada pembaruan</span>
+          </div>
+
           <div class="metric-grid two">
-            <article class="metric-card temperature-card"><div class="metric-top"><span class="metric-icon">♨</span><span class="metric-tag">DHT22 · ESP32</span></div><p>Suhu udara</p><div class="metric-value" id="temperature">--<small>°C</small></div><div class="metric-foot" id="tempStatus">Menunggu data sensor</div></article>
-            <article class="metric-card humidity-card"><div class="metric-top"><span class="metric-icon">◌</span><span class="metric-tag">RELATIVE HUMIDITY</span></div><p>Kelembapan relatif</p><div class="metric-value" id="humidity">--<small>%</small></div><div class="metric-foot" id="humidityStatus">Menunggu data sensor</div></article>
+            <article class="metric-card temperature-card">
+              <div class="metric-top">
+                <span class="metric-icon">♨</span>
+                <span class="metric-tag">DHT22 · ESP32</span>
+              </div>
+              <p>Suhu udara</p>
+              <div class="metric-value" id="temperature">--<small>°C</small></div>
+              <div class="metric-foot" id="tempStatus">Menunggu data sensor</div>
+            </article>
+
+            <article class="metric-card humidity-card">
+              <div class="metric-top">
+                <span class="metric-icon">◌</span>
+                <span class="metric-tag">RELATIVE HUMIDITY</span>
+              </div>
+              <p>Kelembapan relatif</p>
+              <div class="metric-value" id="humidity">--<small>%</small></div>
+              <div class="metric-foot" id="humidityStatus">Menunggu data sensor</div>
+            </article>
           </div>
-          <div class="status-overview card"><div><span class="eyebrow dark">STATUS BERDASARKAN AMBANG YANG DIATUR</span><h3 id="environmentStatus">Menunggu data sensor</h3><p id="statusDescription">Status akan muncul setelah data sensor diterima.</p></div><span class="status-badge pending" id="statusBadge">MENUNGGU</span></div>
-          <div class="section-heading"><div><span class="eyebrow dark">RINGKASAN DATA</span><h2>Statistik pemantauan</h2></div><button class="text-button" data-go="kpi">Lihat semua KPI →</button></div>
+
+          <div class="status-overview card">
+            <div>
+              <span class="eyebrow dark">STATUS BERDASARKAN AMBANG YANG DIATUR</span>
+              <h3 id="environmentStatus">Menunggu data sensor</h3>
+              <p id="statusDescription">Status akan muncul setelah data sensor diterima.</p>
+            </div>
+            <span class="status-badge pending" id="statusBadge">MENUNGGU</span>
+          </div>
+
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow dark">RINGKASAN DATA</span>
+              <h2>Statistik pemantauan</h2>
+            </div>
+            <button class="text-button" data-go="kpi">Lihat semua KPI →</button>
+          </div>
+
           <div class="stat-grid">
-            <article class="stat-card"><span>Rata-rata suhu</span><strong id="averageTemp">--</strong><small>°C · data tersimpan</small></article>
-            <article class="stat-card"><span>Rata-rata kelembapan</span><strong id="averageHumidity">--</strong><small>%RH · data tersimpan</small></article>
-            <article class="stat-card"><span>Kepatuhan ambang</span><strong id="compliance">--</strong><small>Persentase sampel sesuai rentang</small></article>
-            <article class="stat-card"><span>Jumlah pelanggaran</span><strong id="violations">--</strong><small>Sampel di luar salah satu ambang</small></article>
+            <article class="stat-card">
+              <span>Rata-rata suhu</span>
+              <strong id="averageTemp">--</strong>
+              <small>°C · data tersimpan</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Rata-rata kelembapan</span>
+              <strong id="averageHumidity">--</strong>
+              <small>%RH · data tersimpan</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Kepatuhan ambang</span>
+              <strong id="compliance">--</strong>
+              <small>Persentase sampel sesuai rentang</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Jumlah pelanggaran</span>
+              <strong id="violations">--</strong>
+              <small>Sampel di luar salah satu ambang</small>
+            </article>
           </div>
-          <div class="section-heading"><div><span class="eyebrow dark">TREN LINGKUNGAN</span><h2>Perubahan terbaru</h2></div><button class="text-button" data-go="analytics">Buka analitik →</button></div>
-          <div class="chart-grid"><article class="card chart-card"><div class="card-heading"><div><h3>Suhu udara</h3><p>Perubahan suhu berdasarkan waktu</p></div><span class="chart-unit">°C</span></div><canvas id="dashboardTempChart" class="chart-canvas"></canvas></article><article class="card chart-card"><div class="card-heading"><div><h3>Kelembapan relatif</h3><p>Perubahan kelembapan berdasarkan waktu</p></div><span class="chart-unit">%RH</span></div><canvas id="dashboardHumidityChart" class="chart-canvas"></canvas></article></div>
-          <div class="notice info-notice"><strong>Catatan pembacaan:</strong> DHT22 mengukur suhu dan kelembapan udara di sekitar posisi sensor. Hasilnya tidak otomatis mewakili kondisi di dalam botol kultur atau media tanam.</div>
+
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow dark">TREN LINGKUNGAN</span>
+              <h2>Perubahan terbaru</h2>
+            </div>
+            <button class="text-button" data-go="analytics">Buka analitik →</button>
+          </div>
+
+          <div class="chart-grid">
+            <article class="card chart-card">
+              <div class="card-heading">
+                <div>
+                  <h3>Suhu udara</h3>
+                  <p>Perubahan suhu berdasarkan waktu</p>
+                </div>
+                <span class="chart-unit">°C</span>
+              </div>
+              <canvas id="dashboardTempChart" class="chart-canvas"></canvas>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-heading">
+                <div>
+                  <h3>Kelembapan relatif</h3>
+                  <p>Perubahan kelembapan berdasarkan waktu</p>
+                </div>
+                <span class="chart-unit">%RH</span>
+              </div>
+              <canvas id="dashboardHumidityChart" class="chart-canvas"></canvas>
+            </article>
+          </div>
+
+          <div class="notice info-notice">
+            <strong>Catatan pembacaan:</strong> DHT22 mengukur suhu dan kelembapan udara di sekitar posisi sensor. Hasilnya tidak otomatis mewakili kondisi di dalam botol kultur atau media tanam.
+          </div>
         </section>
+
+        <!-- MONITORING REAL-TIME -->
 
         <section class="page" id="page-monitoring">
-          <div class="page-intro"><span class="eyebrow dark">LIVE SENSOR</span><h1>Monitoring Real-Time</h1><p>Pembacaan aktual dari DHT22 yang terhubung ke ESP32 dan dikirim melalui Blynk.</p></div>
-          <div class="metric-grid two">
-            <article class="metric-card temperature-card"><div class="metric-top"><span class="metric-icon">♨</span><span class="metric-tag">V0 · TEMPERATURE</span></div><p>Suhu udara</p><div class="metric-value" id="monitorTemp">--<small>°C</small></div><div class="metric-foot" id="monitorTempRange">Ambang belum diperiksa</div></article>
-            <article class="metric-card humidity-card"><div class="metric-top"><span class="metric-icon">◌</span><span class="metric-tag">V1 · HUMIDITY</span></div><p>Kelembapan relatif</p><div class="metric-value" id="monitorHumidity">--<small>%</small></div><div class="metric-foot" id="monitorHumidityRange">Ambang belum diperiksa</div></article>
+          <div class="page-intro">
+            <span class="eyebrow dark">LIVE SENSOR</span>
+            <h1>Monitoring Real-Time</h1>
+            <p>Pembacaan aktual dari DHT22 yang terhubung ke ESP32 dan dikirim melalui Blynk. Saat perangkat offline, sistem menampilkan pembacaan terakhir yang tersedia.</p>
           </div>
-          <div class="card detail-grid"><div><span class="detail-label">Status koneksi</span><strong id="monitorConnection">Menunggu</strong></div><div><span class="detail-label">Sumber data</span><strong id="dataSource">Blynk</strong></div><div><span class="detail-label">Pembaruan terakhir</span><strong id="monitorTimestamp">—</strong></div><div><span class="detail-label">Interval polling</span><strong>5 detik</strong></div></div>
-          <div class="notice warning-notice"><strong>Interpretasi:</strong> label status hanya membandingkan pembacaan dengan ambang yang dimasukkan pengguna. Status tersebut bukan diagnosis kesehatan tanaman atau bukti kondisi optimal.</div>
+
+          <div class="metric-grid two">
+            <article class="metric-card temperature-card">
+              <div class="metric-top">
+                <span class="metric-icon">♨</span>
+                <span class="metric-tag">V0 · TEMPERATURE</span>
+              </div>
+              <p>Suhu udara</p>
+              <div class="metric-value" id="monitorTemp">--<small>°C</small></div>
+              <div class="metric-foot" id="monitorTempRange">Ambang belum diperiksa</div>
+            </article>
+
+            <article class="metric-card humidity-card">
+              <div class="metric-top">
+                <span class="metric-icon">◌</span>
+                <span class="metric-tag">V1 · HUMIDITY</span>
+              </div>
+              <p>Kelembapan relatif</p>
+              <div class="metric-value" id="monitorHumidity">--<small>%</small></div>
+              <div class="metric-foot" id="monitorHumidityRange">Ambang belum diperiksa</div>
+            </article>
+          </div>
+
+          <div class="card detail-grid">
+            <div>
+              <span class="detail-label">Status koneksi</span>
+              <strong id="monitorConnection">Menunggu</strong>
+            </div>
+            <div>
+              <span class="detail-label">Sumber data</span>
+              <strong id="dataSource">Blynk</strong>
+            </div>
+            <div>
+              <span class="detail-label">Pembaruan terakhir</span>
+              <strong id="monitorTimestamp">—</strong>
+            </div>
+            <div>
+              <span class="detail-label">Interval polling</span>
+              <strong>5 detik</strong>
+            </div>
+          </div>
+
+          <div class="notice warning-notice">
+            <strong>Interpretasi:</strong> label status hanya membandingkan pembacaan dengan acuan lingkungan yang dipilih. Status tersebut bukan diagnosis kesehatan tanaman atau bukti kondisi optimal.
+          </div>
         </section>
+
+        <!-- GRAFIK DAN STATISTIK -->
 
         <section class="page" id="page-analytics">
-          <div class="page-intro"><span class="eyebrow dark">DATA VISUALIZATION</span><h1>Grafik & Statistik</h1><p>Amati tren suhu dan kelembapan berdasarkan data yang terekam pada browser ini.</p></div>
-          <div class="toolbar"><label for="chartPeriod">Rentang grafik</label><select id="chartPeriod"><option value="1">1 jam terakhir</option><option value="6">6 jam terakhir</option><option value="24" selected>24 jam terakhir</option><option value="168">7 hari terakhir</option><option value="all">Semua data</option></select><span class="muted" id="chartRecordCount">0 data</span></div>
-          <div class="card large-chart"><div class="card-heading"><div><h3>Grafik suhu udara</h3><p>Nilai dalam derajat Celsius</p></div><span class="chart-unit">°C</span></div><canvas id="analyticsTempChart" class="chart-canvas tall"></canvas></div>
-          <div class="card large-chart"><div class="card-heading"><div><h3>Grafik kelembapan relatif</h3><p>Nilai dalam persen kelembapan relatif</p></div><span class="chart-unit">%RH</span></div><canvas id="analyticsHumidityChart" class="chart-canvas tall"></canvas></div>
-          <div class="notice info-notice">Grafik menggunakan rekaman yang tersedia di browser/perangkat ini. Jika browser atau perangkat berbeda, riwayat lokal tidak otomatis terbagi antar-pengunjung.</div>
+          <div class="page-intro">
+            <span class="eyebrow dark">DATA VISUALIZATION</span>
+            <h1>Grafik & Statistik</h1>
+            <p>Amati tren suhu dan kelembapan berdasarkan riwayat pengukuran sistem.</p>
+          </div>
+
+          <div class="toolbar">
+            <label for="chartPeriod">Rentang grafik</label>
+            <select id="chartPeriod">
+              <option value="1">1 jam terakhir</option>
+              <option value="6">6 jam terakhir</option>
+              <option value="24" selected>24 jam terakhir</option>
+              <option value="168">7 hari terakhir</option>
+              <option value="all">Semua data tersimpan</option>
+            </select>
+            <span class="muted" id="chartRecordCount">0 data</span>
+          </div>
+
+          <div class="card large-chart">
+            <div class="card-heading">
+              <div>
+                <h3>Grafik suhu udara</h3>
+                <p>Nilai dalam derajat Celsius</p>
+              </div>
+              <span class="chart-unit">°C</span>
+            </div>
+            <canvas id="analyticsTempChart" class="chart-canvas tall"></canvas>
+          </div>
+
+          <div class="card large-chart">
+            <div class="card-heading">
+              <div>
+                <h3>Grafik kelembapan relatif</h3>
+                <p>Nilai dalam persen kelembapan relatif</p>
+              </div>
+              <span class="chart-unit">%RH</span>
+            </div>
+            <canvas id="analyticsHumidityChart" class="chart-canvas tall"></canvas>
+          </div>
+
+          <div class="notice info-notice">
+            Grafik menggunakan riwayat pengukuran terpusat yang dapat diakses melalui berbagai perangkat setelah sinkronisasi berhasil. Untuk menjaga kinerja tampilan, grafik analitik menampilkan maksimal 500 rekaman terakhir sesuai rentang yang dipilih.
+          </div>
         </section>
+
+        <!-- DASHBOARD KPI -->
 
         <section class="page" id="page-kpi">
-          <div class="page-intro"><span class="eyebrow dark">KEY PERFORMANCE INDICATORS</span><h1>Dashboard KPI</h1><p>Statistik dihitung dari rekaman lokal yang berhasil diterima selama halaman digunakan.</p></div>
-          <div class="stat-grid six"><article class="stat-card"><span>Rata-rata suhu</span><strong id="kpiAvgTemp">--</strong><small>°C</small></article><article class="stat-card"><span>Suhu maksimum</span><strong id="kpiMaxTemp">--</strong><small>°C</small></article><article class="stat-card"><span>Suhu minimum</span><strong id="kpiMinTemp">--</strong><small>°C</small></article><article class="stat-card"><span>Rata-rata RH</span><strong id="kpiAvgHumidity">--</strong><small>%RH</small></article><article class="stat-card"><span>Kepatuhan</span><strong id="kpiCompliance">--</strong><small>% sampel sesuai ambang</small></article><article class="stat-card"><span>Pelanggaran</span><strong id="kpiViolations">--</strong><small>jumlah sampel di luar ambang</small></article></div>
-          <div class="card settings-card"><div class="card-heading"><div><h3>Pengaturan ambang lingkungan</h3><p>Masukkan batas sesuai literatur dan kondisi penelitian.</p></div><span class="tag provisional">Perlu acuan penelitian</span></div><form id="limitsForm" class="form-grid"><label>Suhu minimum (°C)<input type="number" step="0.1" id="tempMin" required></label><label>Suhu maksimum (°C)<input type="number" step="0.1" id="tempMax" required></label><label>Kelembapan minimum (%RH)<input type="number" step="0.1" id="humidityMin" required></label><label>Kelembapan maksimum (%RH)<input type="number" step="0.1" id="humidityMax" required></label><div class="form-actions"><button class="primary-button" type="submit">Simpan ambang</button><button class="secondary-button" type="button" id="resetLimits">Kembalikan nilai awal</button></div></form><p class="form-hint" id="limitsMessage">Nilai awal 20–28°C dan 50–80%RH adalah rentang operasional sementara untuk demonstrasi, bukan standar universal anggrek. Verifikasi dan sesuaikan dengan sumber ilmiah serta kondisi penelitian.</p></div>
-          <div class="notice warning-notice"><strong>Rumus kepatuhan:</strong> (jumlah sampel dengan suhu dan RH dalam rentang ÷ jumlah seluruh sampel) × 100%. Hasil hanya bermakna jika ambang yang digunakan telah ditetapkan dengan dasar yang dapat dipertanggungjawabkan.</div>
+          <div class="page-intro">
+            <span class="eyebrow dark">KEY PERFORMANCE INDICATORS</span>
+            <h1>Dashboard KPI</h1>
+            <p>Statistik dihitung berdasarkan riwayat pengukuran yang tersedia dan acuan lingkungan yang dipilih pengguna.</p>
+          </div>
+
+          <div class="stat-grid six">
+            <article class="stat-card">
+              <span>Rata-rata suhu</span>
+              <strong id="kpiAvgTemp">--</strong>
+              <small>°C</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Suhu maksimum</span>
+              <strong id="kpiMaxTemp">--</strong>
+              <small>°C</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Suhu minimum</span>
+              <strong id="kpiMinTemp">--</strong>
+              <small>°C</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Rata-rata RH</span>
+              <strong id="kpiAvgHumidity">--</strong>
+              <small>%RH</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Kepatuhan</span>
+              <strong id="kpiCompliance">--</strong>
+              <small>% sampel sesuai ambang</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Pelanggaran</span>
+              <strong id="kpiViolations">--</strong>
+              <small>Jumlah sampel di luar ambang</small>
+            </article>
+          </div>
+
+          <div class="card settings-card">
+            <div class="card-heading">
+              <div>
+                <h3>Pengaturan ambang lingkungan</h3>
+                <p>Pilih acuan pengamatan lapangan, literatur ilmiah, atau pengaturan manual.</p>
+              </div>
+              <span class="tag provisional">Acuan lingkungan</span>
+            </div>
+
+            <form id="limitsForm" class="form-grid">
+              <label>Suhu minimum (°C)
+                <input type="number" step="0.1" id="tempMin" required>
+              </label>
+
+              <label>Suhu maksimum (°C)
+                <input type="number" step="0.1" id="tempMax" required>
+              </label>
+
+              <label>Kelembapan minimum (%RH)
+                <input type="number" step="0.1" id="humidityMin" required>
+              </label>
+
+              <label>Kelembapan maksimum (%RH)
+                <input type="number" step="0.1" id="humidityMax" required>
+              </label>
+
+              <div class="form-actions">
+                <button class="primary-button" type="submit">Simpan ambang</button>
+                <button class="secondary-button" type="button" id="resetLimits">Kembalikan nilai awal</button>
+              </div>
+            </form>
+
+            <p class="form-hint" id="limitsMessage">
+              Perhitungan KPI mengikuti dasar acuan yang dipilih.
+            </p>
+          </div>
+
+          <div class="notice warning-notice">
+            <strong>Rumus kepatuhan:</strong> (jumlah sampel dengan suhu dan RH dalam rentang ÷ jumlah seluruh sampel) × 100%. Hasil hanya bermakna jika ambang yang digunakan telah ditetapkan dengan dasar yang dapat dipertanggungjawabkan.
+          </div>
+
+          <div class="notice info-notice">
+            Riwayat pengukuran menggunakan penyimpanan terpusat. Pilihan acuan lingkungan tetap disimpan pada masing-masing peramban, sehingga hasil kepatuhan dapat berbeda apabila pengguna memilih acuan yang berbeda.
+          </div>
         </section>
+
+        <!-- RIWAYAT DATA -->
 
         <section class="page" id="page-history">
-          <div class="page-intro"><span class="eyebrow dark">RECORDS</span><h1>Riwayat Pengukuran</h1><p>Rekaman pembacaan sensor yang disimpan secara lokal pada browser ini.</p></div>
-          <div class="toolbar"><span class="muted" id="historyCount">0 rekaman</span><div class="toolbar-actions"><button class="secondary-button" id="exportHistory">Unduh CSV</button><button class="danger-button" id="clearHistory">Hapus riwayat lokal</button></div></div>
-          <div class="card table-card"><div class="table-scroll"><table><thead><tr><th>No.</th><th>Waktu</th><th>Suhu (°C)</th><th>Kelembapan (%RH)</th><th>Status</th></tr></thead><tbody id="historyBody"><tr><td colspan="5" class="empty-cell">Belum ada rekaman sensor.</td></tr></tbody></table></div></div>
-          <div class="notice warning-notice"><strong>Batas penyimpanan versi ini:</strong> riwayat disimpan di localStorage browser yang sedang digunakan, maksimum 2.000 rekaman. Riwayat belum menjadi basis data pusat yang sama untuk semua pengunjung website.</div>
+          <div class="page-intro">
+            <span class="eyebrow dark">RECORDS</span>
+            <h1>Riwayat Pengukuran</h1>
+            <p>Rekaman pembacaan sensor yang disimpan secara terpusat dan dapat diakses melalui berbagai perangkat.</p>
+          </div>
+
+          <div class="toolbar">
+            <span class="muted" id="historyCount">0 rekaman</span>
+
+            <div class="toolbar-actions">
+              <button class="secondary-button" id="exportHistory">Unduh CSV</button>
+
+              <button class="danger-button" id="clearHistory" style="display:none" hidden disabled>
+                Hapus riwayat lokal
+              </button>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No.</th>
+                    <th>Waktu</th>
+                    <th>Suhu (°C)</th>
+                    <th>Kelembapan (%RH)</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+
+                <tbody id="historyBody">
+                  <tr>
+                    <td colspan="5" class="empty-cell">Belum ada rekaman sensor.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="notice info-notice">
+            <strong>Penyimpanan terpusat:</strong> sistem menyimpan maksimal 2.000 rekaman terakhir melalui Netlify Blobs. Riwayat yang berhasil tersimpan dapat diakses melalui berbagai perangkat meskipun ESP32 sedang offline, selama pengguna terhubung ke internet dan layanan penyimpanan tersedia.
+          </div>
+
+          <div class="notice info-notice">
+            <strong>Tampilan riwayat:</strong> tabel menampilkan maksimal 150 rekaman terbaru. Seluruh riwayat yang tersedia, hingga 2.000 rekaman, dapat diunduh melalui tombol Unduh CSV.
+          </div>
+
+          <div class="notice warning-notice">
+            <strong>Catatan:</strong> pencatatan dilakukan terhadap pembacaan yang berhasil diambil melalui API. Ketika tidak ada halaman yang melakukan permintaan data, pencatatan berkala tidak dijamin. Apabila kapasitas penuh, rekaman terbaru menggantikan rekaman paling lama.
+          </div>
         </section>
+
+        <!-- PROFIL PENELITIAN -->
 
         <section class="page" id="page-profile">
-          <div class="page-intro"><span class="eyebrow dark">RESEARCH SETTINGS</span><h1>Profil Penelitian</h1><p>Informasi objek dan lokasi pengamatan dapat diubah tanpa mengedit kode program.</p></div>
-          <div class="card settings-card"><div class="card-heading"><div><h3>Informasi pengamatan</h3><p>Data profil disimpan pada browser yang digunakan.</p></div><span class="tag">Dapat diedit</span></div><form id="profileForm" class="form-grid"><label class="full-field">Nama penelitian<input id="researchTitle" type="text" placeholder="Masukkan judul penelitian"></label><label>Objek/spesies anggrek<input id="orchidType" type="text" placeholder="Contoh: Dendrobium sp."></label><label>Lokasi penelitian<input id="researchLocation" type="text" placeholder="Contoh: Laboratorium kultur jaringan"></label><label>Ruang pengamatan<input id="researchRoom" type="text" placeholder="Contoh: Ruang kultur in vitro"></label><label>Kondisi/tahap pengamatan (opsional)<input id="researchStage" type="text" placeholder="Isi sesuai rancangan penelitian"></label><label>Identitas sampel<input id="sampleId" type="text" placeholder="Contoh: Sampel A-01"></label><label>Tanggal mulai pengamatan<input id="researchDate" type="date"></label><label class="full-field">Keterangan tambahan<textarea id="researchNotes" rows="3" placeholder="Catatan konteks pengamatan"></textarea></label><div class="form-actions"><button class="primary-button" type="submit">Simpan profil</button><button class="secondary-button" type="button" id="resetProfile">Kosongkan profil</button></div></form><p class="form-hint" id="profileMessage">Profil hanya mengatur informasi tampilan. Profil tidak mengubah pembacaan sensor.</p></div>
-          <div class="card profile-preview"><span class="eyebrow dark">RINGKASAN PROFIL</span><h3 id="profilePreviewTitle">Profil penelitian belum diisi</h3><div id="profilePreview" class="profile-preview-grid"><p>Lengkapi formulir untuk menampilkan informasi penelitian.</p></div></div>
+          <div class="page-intro">
+            <span class="eyebrow dark">RESEARCH SETTINGS</span>
+            <h1>Profil Penelitian</h1>
+            <p>Informasi objek dan lokasi pengamatan dapat diubah tanpa mengedit kode program.</p>
+          </div>
+
+          <div class="card settings-card">
+            <div class="card-heading">
+              <div>
+                <h3>Informasi pengamatan</h3>
+                <p>Data profil disimpan pada browser yang digunakan.</p>
+              </div>
+              <span class="tag">Dapat diedit</span>
+            </div>
+
+            <form id="profileForm" class="form-grid">
+              <label class="full-field">Nama penelitian
+                <input id="researchTitle" type="text" placeholder="Masukkan judul penelitian">
+              </label>
+
+              <label>Objek/spesies anggrek
+                <input id="orchidType" type="text" placeholder="Contoh: Dendrobium sp.">
+              </label>
+
+              <label>Lokasi penelitian
+                <input id="researchLocation" type="text" placeholder="Contoh: Laboratorium kultur jaringan">
+              </label>
+
+              <label>Ruang pengamatan
+                <input id="researchRoom" type="text" placeholder="Contoh: Ruang kultur in vitro">
+              </label>
+
+              <label>Kondisi/tahap pengamatan (opsional)
+                <input id="researchStage" type="text" placeholder="Isi sesuai rancangan penelitian">
+              </label>
+
+              <label>Identitas sampel
+                <input id="sampleId" type="text" placeholder="Contoh: Sampel A-01">
+              </label>
+
+              <label>Tanggal mulai pengamatan
+                <input id="researchDate" type="date">
+              </label>
+
+              <label class="full-field">Keterangan tambahan
+                <textarea id="researchNotes" rows="3" placeholder="Catatan konteks pengamatan"></textarea>
+              </label>
+
+              <div class="form-actions">
+                <button class="primary-button" type="submit">Simpan profil</button>
+                <button class="secondary-button" type="button" id="resetProfile">Kosongkan profil</button>
+              </div>
+            </form>
+
+            <p class="form-hint" id="profileMessage">
+              Profil hanya mengatur informasi tampilan. Profil tidak mengubah pembacaan sensor maupun riwayat terpusat.
+            </p>
+          </div>
+
+          <div class="card profile-preview">
+            <span class="eyebrow dark">RINGKASAN PROFIL</span>
+            <h3 id="profilePreviewTitle">Profil penelitian belum diisi</h3>
+
+            <div id="profilePreview" class="profile-preview-grid">
+              <p>Lengkapi formulir untuk menampilkan informasi penelitian.</p>
+            </div>
+          </div>
         </section>
+
+        <!-- VALIDASI SENSOR -->
 
         <section class="page" id="page-validation">
-         <div class="page-intro">
-  <h1>Validasi Sensor</h1>
-  <p>Perbandingan 20 pasang pembacaan DHT22 dan HTC-2.</p>
-</div>
-<div class="notice info-notice">
-  <p><strong>Sesi 1 (13.40–13.49 WIB)</strong> digunakan untuk menghitung koreksi. <strong>Sesi 2 (13.50–13.59 WIB)</strong> digunakan untuk menguji koreksi di Excel.</p>
-  <p><strong>Suhu terhadap HTC-2 IN:</strong> rata-rata selisih absolut turun dari 0,41 °C menjadi 0,14 °C.</p>
-  <p><strong>Kelembapan terhadap HTC-2:</strong> rata-rata selisih absolut turun dari 4,52 menjadi 1,59 poin persentase.</p>
-  <p>Dashboard utama menampilkan bacaan asli DHT22. Kartu MAE di bawah merangkum selisih bacaan asli dari 20 pengukuran.</p>
-</div>
-          <div class="stat-grid three"><article class="stat-card"><span>MAE suhu vs IN</span><strong id="maeIn">1,45</strong><small>°C</small></article><article class="stat-card"><span>MAE suhu vs OUT</span><strong id="maeOut">0,36</strong><small>°C</small></article><article class="stat-card"><span>MAE kelembapan</span><strong id="maeRh">9,90</strong><small>poin persentase</small></article></div>
-          <div class="card table-card"><div class="card-heading"><div><h3>Data pengukuran pembanding</h3><p>Nilai sebagaimana dicatat saat pengujian</p></div><button class="secondary-button" id="exportValidation">Unduh CSV</button></div><div class="table-scroll"><table><thead><tr><th>No.</th><th>Waktu</th><th>DHT22 °C</th><th>HTC-2 IN °C</th><th>HTC-2 OUT °C</th><th>DHT22 RH</th><th>HTC-2 RH</th></tr></thead><tbody id="validationBody"></tbody></table></div></div>
-          <div class="card settings-card"><h3>Interpretasi metrik</h3><div class="definition-list"><p><strong>MAE:</strong> rata-rata selisih absolut antara DHT22 dan alat pembanding.</p><p><strong>RMSE:</strong> akar dari rata-rata kuadrat selisih.</p><p><strong>Bias:</strong> rata-rata DHT22 dikurangi rata-rata alat pembanding; nilai negatif berarti rata-rata DHT22 lebih rendah.</p></div><p class="form-hint">HTC-2 diperlakukan sebagai alat pembanding, bukan standar acuan tersertifikasi yang status kalibrasinya telah diverifikasi. Ini merupakan uji perbandingan awal, bukan sertifikat kalibrasi atau bukti akurasi absolut.</p></div>
+
+          <div class="page-intro">
+            <h1>Validasi Sensor</h1>
+            <p>Perbandingan 20 pasang pembacaan DHT22 dan HTC-2.</p>
+          </div>
+
+          <div class="notice info-notice">
+            <p><strong>Sesi 1 (13.40–13.49 WIB)</strong> digunakan untuk menghitung koreksi. <strong>Sesi 2 (13.50–13.59 WIB)</strong> digunakan untuk menguji koreksi di Excel.</p>
+
+            <p><strong>Suhu terhadap HTC-2 IN:</strong> berdasarkan hasil uji koreksi yang dilaporkan, rata-rata selisih absolut turun dari 0,41 °C menjadi 0,14 °C.</p>
+
+            <p><strong>Kelembapan terhadap HTC-2:</strong> berdasarkan hasil uji koreksi yang dilaporkan, rata-rata selisih absolut turun dari 4,52 menjadi 1,59 poin persentase.</p>
+
+            <p>Dashboard utama menampilkan bacaan asli DHT22. Kartu MAE di bawah merangkum selisih bacaan asli dari 20 pengukuran yang tercantum pada tabel validasi.</p>
+          </div>
+
+          <div class="stat-grid three">
+            <article class="stat-card">
+              <span>MAE suhu vs IN</span>
+              <strong id="maeIn">--</strong>
+              <small>°C</small>
+            </article>
+
+            <article class="stat-card">
+              <span>MAE suhu vs OUT</span>
+              <strong id="maeOut">--</strong>
+              <small>°C</small>
+            </article>
+
+            <article class="stat-card">
+              <span>MAE kelembapan</span>
+              <strong id="maeRh">--</strong>
+              <small>poin persentase</small>
+            </article>
+          </div>
+
+          <div class="card table-card">
+            <div class="card-heading">
+              <div>
+                <h3>Data pengukuran pembanding</h3>
+                <p>Nilai sebagaimana dicatat saat pengujian</p>
+              </div>
+              <button class="secondary-button" id="exportValidation">Unduh CSV</button>
+            </div>
+
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No.</th>
+                    <th>Waktu</th>
+                    <th>DHT22 °C</th>
+                    <th>HTC-2 IN °C</th>
+                    <th>HTC-2 OUT °C</th>
+                    <th>DHT22 RH</th>
+                    <th>HTC-2 RH</th>
+                  </tr>
+                </thead>
+
+                <tbody id="validationBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <h3>Interpretasi metrik</h3>
+
+            <div class="definition-list">
+              <p><strong>MAE:</strong> rata-rata selisih absolut antara DHT22 dan alat pembanding.</p>
+              <p><strong>RMSE:</strong> akar dari rata-rata kuadrat selisih.</p>
+              <p><strong>Bias:</strong> rata-rata DHT22 dikurangi rata-rata alat pembanding; nilai negatif berarti rata-rata DHT22 lebih rendah.</p>
+            </div>
+
+            <p class="form-hint">
+              HTC-2 diperlakukan sebagai alat pembanding, bukan standar acuan tersertifikasi yang status kalibrasinya telah diverifikasi. Ini merupakan uji perbandingan awal, bukan sertifikat kalibrasi atau bukti akurasi absolut.
+            </p>
+          </div>
         </section>
+
+        <!-- ANALISIS DIKW -->
 
         <section class="page" id="page-dikw">
-          <div class="page-intro"><span class="eyebrow dark">DATA TO DECISION</span><h1>Analisis DIKW</h1><p>Kerangka Data–Information–Knowledge–Wisdom yang diperbarui berdasarkan pembacaan sensor dan ambang yang diatur.</p></div>
-          <div class="dikw-stack"><article class="dikw-step"><span class="dikw-number">01</span><div><h3>DATA · Data mentah</h3><p id="dikwData">Belum ada data sensor.</p></div></article><article class="dikw-step"><span class="dikw-number">02</span><div><h3>INFORMATION · Informasi</h3><p id="dikwInformation">Informasi akan dihitung setelah data diterima.</p></div></article><article class="dikw-step"><span class="dikw-number">03</span><div><h3>KNOWLEDGE · Pengetahuan</h3><p id="dikwKnowledge">Pola pembacaan akan dianalisis dari rekaman yang tersedia.</p></div></article><article class="dikw-step"><span class="dikw-number">04</span><div><h3>WISDOM · Rekomendasi tindakan</h3><p id="dikwWisdom">Rekomendasi akan disusun setelah kondisi dan ambang tersedia.</p></div></article></div>
-          <div class="notice warning-notice">Analisis DIKW pada versi ini bersifat deskriptif berdasarkan data sensor dan ambang yang diatur. Pengetahuan biologis tentang kebutuhan spesifik spesies atau kondisi kultur perlu didukung literatur dan rancangan penelitian.</div>
+          <div class="page-intro">
+            <span class="eyebrow dark">DATA TO DECISION</span>
+            <h1>Analisis DIKW</h1>
+            <p>Kerangka Data–Information–Knowledge–Wisdom yang diperbarui berdasarkan pembacaan sensor, riwayat pengukuran, dan acuan lingkungan yang dipilih.</p>
+          </div>
+
+          <div class="dikw-stack">
+
+            <article class="dikw-step">
+              <span class="dikw-number">01</span>
+              <div>
+                <h3>DATA · Data mentah</h3>
+                <p id="dikwData">Belum ada data sensor.</p>
+              </div>
+            </article>
+
+            <article class="dikw-step">
+              <span class="dikw-number">02</span>
+              <div>
+                <h3>INFORMATION · Informasi</h3>
+                <p id="dikwInformation">Informasi akan dihitung setelah data diterima.</p>
+              </div>
+            </article>
+
+            <article class="dikw-step">
+              <span class="dikw-number">03</span>
+              <div>
+                <h3>KNOWLEDGE · Pengetahuan</h3>
+                <p id="dikwKnowledge">Pola pembacaan akan dianalisis dari rekaman yang tersedia.</p>
+              </div>
+            </article>
+
+            <article class="dikw-step">
+              <span class="dikw-number">04</span>
+              <div>
+                <h3>WISDOM · Rekomendasi tindakan</h3>
+                <p id="dikwWisdom">Rekomendasi akan disusun setelah kondisi dan ambang tersedia.</p>
+              </div>
+            </article>
+
+          </div>
+
+          <div class="notice warning-notice">
+            Analisis DIKW pada versi ini bersifat deskriptif berdasarkan data sensor dan ambang yang diatur. Pengetahuan biologis tentang kebutuhan spesifik spesies atau kondisi kultur perlu didukung literatur dan rancangan penelitian.
+          </div>
         </section>
+
+        <!-- REKOMENDASI -->
 
         <section class="page" id="page-recommendations">
-          <div class="page-intro"><span class="eyebrow dark">ENVIRONMENTAL INSIGHT</span><h1>Rekomendasi Lingkungan</h1><p>Interpretasi operasional berdasarkan pembacaan terbaru, bukan diagnosis kondisi tanaman.</p></div>
-          <div class="card recommendation-panel"><span class="eyebrow dark">HASIL PEMBACAAN TERKINI</span><h2 id="recommendationTitle">Menunggu data sensor</h2><p id="recommendationText">Rekomendasi akan muncul setelah sistem menerima data.</p><ul id="recommendationList"></ul></div>
-          <div class="notice info-notice">Sebelum melakukan tindakan, periksa posisi sensor, kondisi perangkat, dan kesesuaian ambang dengan literatur atau protokol laboratorium. Hindari mengubah kondisi ruang hanya berdasarkan satu pembacaan.</div>
+          <div class="page-intro">
+            <span class="eyebrow dark">ENVIRONMENTAL INSIGHT</span>
+            <h1>Rekomendasi Lingkungan</h1>
+            <p>Interpretasi operasional berdasarkan pembacaan terbaru, bukan diagnosis kondisi tanaman.</p>
+          </div>
+
+          <div class="card recommendation-panel">
+            <span class="eyebrow dark">HASIL PEMBACAAN TERKINI</span>
+            <h2 id="recommendationTitle">Menunggu data sensor</h2>
+            <p id="recommendationText">Rekomendasi akan muncul setelah sistem menerima data.</p>
+            <ul id="recommendationList"></ul>
+          </div>
+
+          <div class="notice info-notice">
+            Sebelum melakukan tindakan, periksa posisi sensor, kondisi perangkat, dan kesesuaian ambang dengan literatur atau protokol laboratorium. Hindari mengubah kondisi ruang hanya berdasarkan satu pembacaan.
+          </div>
         </section>
+
+        <!-- INFORMASI PERANGKAT -->
 
         <section class="page" id="page-device">
-          <div class="page-intro"><span class="eyebrow dark">SYSTEM HEALTH</span><h1>Informasi Perangkat</h1><p>Komponen dan status komunikasi sistem pemantauan.</p></div>
-          <div class="device-grid"><article class="card device-card"><span class="device-symbol">▣</span><h3>ESP32 DevKit</h3><p>Mikrokontroler untuk membaca sensor dan mengirim data melalui Wi-Fi.</p><span class="device-state" id="espState">Status mengikuti koneksi API</span></article><article class="card device-card"><span class="device-symbol">◉</span><h3>DHT22</h3><p>Sensor suhu dan kelembapan relatif udara.</p><span class="device-state">Sensor utama</span></article><article class="card device-card"><span class="device-symbol">☁</span><h3>Blynk Cloud</h3><p>Sumber data yang dibaca melalui Netlify Function.</p><span class="device-state" id="blynkState">Menunggu respons</span></article><article class="card device-card"><span class="device-symbol">⌘</span><h3>Netlify</h3><p>Hosting website dan endpoint server untuk mengambil data Blynk.</p><span class="device-state">Endpoint: /.netlify/functions/sensor</span></article></div>
-          <div class="card detail-grid"><div><span class="detail-label">Status API</span><strong id="apiState">Belum diperiksa</strong></div><div><span class="detail-label">Sumber data</span><strong>Blynk · V0 dan V1</strong></div><div><span class="detail-label">Interval permintaan</span><strong>5 detik</strong></div><div><span class="detail-label">Pesan terakhir</span><strong id="lastError">Tidak ada pesan</strong></div></div>
-          <div class="notice warning-notice">Token Blynk disimpan sebagai environment variable di Netlify Function. Jangan menaruh token tersebut di HTML, JavaScript frontend, tangkapan layar publik, atau repository.</div>
+
+          <div class="page-intro">
+            <span class="eyebrow dark">SYSTEM HEALTH</span>
+            <h1>Informasi Perangkat</h1>
+            <p>Komponen dan status komunikasi sistem pemantauan.</p>
+          </div>
+
+          <div class="device-grid">
+
+            <article class="card device-card">
+              <span class="device-symbol">▣</span>
+              <h3>ESP32 DevKit</h3>
+              <p>Mikrokontroler untuk membaca sensor dan mengirim data melalui Wi-Fi.</p>
+              <span class="device-state" id="espState">Status mengikuti koneksi API</span>
+            </article>
+
+            <article class="card device-card">
+              <span class="device-symbol">◉</span>
+              <h3>DHT22</h3>
+              <p>Sensor suhu dan kelembapan relatif udara.</p>
+              <span class="device-state">Sensor utama</span>
+            </article>
+
+            <article class="card device-card">
+              <span class="device-symbol">☁</span>
+              <h3>Blynk Cloud</h3>
+              <p>Sumber data yang dibaca melalui Netlify Function.</p>
+              <span class="device-state" id="blynkState">Menunggu respons</span>
+            </article>
+
+            <article class="card device-card">
+              <span class="device-symbol">⌘</span>
+              <h3>Netlify</h3>
+              <p>Hosting website, fungsi server, dan penyimpanan riwayat melalui Netlify Blobs.</p>
+              <span class="device-state">Endpoint: /.netlify/functions/shared-sensor</span>
+            </article>
+
+          </div>
+
+          <div class="card detail-grid">
+
+            <div>
+              <span class="detail-label">Status API</span>
+              <strong id="apiState">Belum diperiksa</strong>
+            </div>
+
+            <div>
+              <span class="detail-label">Sumber data</span>
+              <strong>Blynk · V0, V1, V2, V3</strong>
+            </div>
+
+            <div>
+              <span class="detail-label">Interval permintaan</span>
+              <strong>5 detik</strong>
+            </div>
+
+            <div>
+              <span class="detail-label">Pesan terakhir</span>
+              <strong id="lastError">Tidak ada pesan</strong>
+            </div>
+
+          </div>
+
+          <div class="card detail-grid">
+
+            <div>
+              <span class="detail-label">Penyimpanan riwayat</span>
+              <strong>Netlify Blobs</strong>
+            </div>
+
+            <div>
+              <span class="detail-label">Kapasitas penyimpanan</span>
+              <strong>2.000 rekaman terakhir</strong>
+            </div>
+
+            <div>
+              <span class="detail-label">Format ekspor</span>
+              <strong>CSV</strong>
+            </div>
+
+            <div>
+              <span class="detail-label">Versi sistem</span>
+              <strong>ORCHID MONITOR V6</strong>
+            </div>
+
+          </div>
+
+          <div class="notice warning-notice">
+            Token Blynk disimpan sebagai environment variable di Netlify Function. Jangan menaruh token tersebut di HTML, JavaScript frontend, tangkapan layar publik, atau repository.
+          </div>
         </section>
+
+        <!-- TENTANG SISTEM -->
 
         <section class="page" id="page-about">
-          <div class="page-intro"><span class="eyebrow dark">ABOUT THE PROJECT</span><h1>Tentang ORCHID MONITOR</h1><p>Informasi mengenai tujuan, ruang lingkup, dan teknologi sistem.</p></div>
-          <div class="card about-card"><span class="about-mark">✿</span><h2>ORCHID MONITOR</h2><p class="about-subtitle">SMART ORCHID ENVIRONMENT MONITORING SYSTEM</p><p>ORCHID MONITOR merupakan sistem pemantauan suhu dan kelembapan udara pada bibit anggrek hasil bioteknologi kultur jaringan. Sistem memanfaatkan ESP32 dan sensor DHT22 untuk memperoleh data lingkungan, Blynk sebagai layanan pengiriman data, serta Netlify sebagai platform hosting dan penyedia fungsi server.</p><h3>Tujuan sistem</h3><ul><li>Memantau suhu dan kelembapan udara secara berkala.</li><li>Menyajikan data dalam bentuk angka, grafik, statistik, dan riwayat.</li><li>Mendukung analisis KPI dan kerangka DIKW.</li><li>Mendokumentasikan perbandingan pembacaan sensor dengan alat pembanding.</li></ul><h3>Ruang lingkup pengukuran</h3><p>Parameter utama adalah suhu udara (°C) dan kelembapan relatif (%RH) pada lokasi sensor ditempatkan. Lokasi dan konteks pengamatan dapat disesuaikan melalui Profil Penelitian.</p><h3>Tim Pengembang</h3><p>ICT 5B · Kelas V B · Kelompok 6</p><div class="team-grid"><div class="team-member"><strong>Alisha Fuadi</strong><span>4442240010</span></div><div class="team-member"><strong>Tiara Like Andrea</strong><span>4442240027</span></div><div class="team-member"><strong>Lidya Megalonia Sihombing</strong><span>4442240077</span></div><div class="team-member"><strong>Nila Nismalia</strong><span>4442240259</span></div></div><div class="about-footer">ICT 5B · KELOMPOK 6 · 2026</div></div>
+
+          <div class="page-intro">
+            <span class="eyebrow dark">ABOUT THE PROJECT</span>
+            <h1>Tentang ORCHID MONITOR</h1>
+            <p>Informasi mengenai tujuan, ruang lingkup, dan teknologi sistem.</p>
+          </div>
+
+          <div class="card about-card">
+
+            <span class="about-mark">✿</span>
+
+            <h2>ORCHID MONITOR</h2>
+
+            <p class="about-subtitle">SMART ORCHID ENVIRONMENT MONITORING SYSTEM</p>
+
+            <p>ORCHID MONITOR merupakan sistem pemantauan suhu dan kelembapan udara pada bibit anggrek hasil bioteknologi kultur jaringan. Sistem memanfaatkan ESP32 dan sensor DHT22 untuk memperoleh data lingkungan, Blynk sebagai layanan pengiriman data, serta Netlify sebagai platform hosting, penyedia fungsi server, dan penyimpanan riwayat pengukuran.</p>
+
+            <h3>Tujuan sistem</h3>
+
+            <ul>
+              <li>Memantau suhu dan kelembapan udara secara berkala.</li>
+              <li>Menyajikan data dalam bentuk angka, grafik, statistik, dan riwayat.</li>
+              <li>Mendukung analisis KPI dan kerangka DIKW.</li>
+              <li>Mendokumentasikan perbandingan pembacaan sensor dengan alat pembanding.</li>
+              <li>Menyediakan riwayat pengukuran terpusat yang dapat diakses melalui berbagai perangkat.</li>
+            </ul>
+
+            <h3>Ruang lingkup pengukuran</h3>
+
+            <p>Parameter utama adalah suhu udara (°C) dan kelembapan relatif (%RH) pada lokasi sensor ditempatkan. Lokasi dan konteks pengamatan dapat disesuaikan melalui Profil Penelitian.</p>
+
+            <h3>Alur integrasi data</h3>
+
+            <p>DHT22 → ESP32 → Blynk Cloud → Netlify Functions → Netlify Blobs dan Dashboard ORCHID MONITOR.</p>
+
+            <h3>Penyimpanan data</h3>
+
+            <p>Sistem dirancang untuk menyimpan maksimal 2.000 rekaman terakhir secara terpusat. Riwayat yang berhasil tersimpan tetap dapat diakses ketika ESP32 sedang offline. Pengaturan acuan lingkungan dan profil penelitian tetap disimpan pada masing-masing peramban.</p>
+
+            <h3>Tim Pengembang</h3>
+
+            <p>ICT 5B · Kelas V B · Kelompok 6</p>
+
+            <div class="team-grid">
+
+              <div class="team-member">
+                <strong>Alisha Fuadi</strong>
+                <span>4442240010</span>
+              </div>
+
+              <div class="team-member">
+                <strong>Tiara Like Andrea</strong>
+                <span>4442240027</span>
+              </div>
+
+              <div class="team-member">
+                <strong>Lidya Megalonia Sihombing</strong>
+                <span>4442240077</span>
+              </div>
+
+              <div class="team-member">
+                <strong>Nila Nismalia</strong>
+                <span>4442240259</span>
+              </div>
+
+            </div>
+
+            <div class="about-footer">
+              ICT 5B · KELOMPOK 6 · 2026
+            </div>
+
+          </div>
         </section>
 
-        <footer class="app-footer"><strong>ORCHID MONITOR</strong><span>ICT 5B · KELOMPOK 6 · 2026</span><span>ESP32 · DHT22 · BLYNK · NETLIFY</span></footer>
+        <footer class="app-footer">
+          <strong>ORCHID MONITOR</strong>
+          <span>ICT 5B · KELOMPOK 6 · 2026</span>
+          <span>ESP32 · DHT22 · BLYNK · NETLIFY</span>
+        </footer>
+
       </div>
     </main>
   </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <script src="app.js"></script>
+
   <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(console.error);
-    });
-  }
-</script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(console.error);
+      });
+    }
+  </script>
+
 </body>
 </html>
