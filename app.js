@@ -52,13 +52,13 @@ const VALIDATION_DATA = [
 let historyData = [];
 let currentReading = null;
 let pollTimer = null;
+
 let limits = {
   tempMin: 23,
   tempMax: 27,
   humidityMin: 70,
   humidityMax: 85
 };
-let sensorOnline = false;
 
 /* =========================================================
    HELPER
@@ -166,13 +166,7 @@ function saveLimits(event) {
 
   setText('limitsMessage', 'Batas lingkungan berhasil disimpan.');
 
-  updateDashboard();
-  updateMonitoring();
-  updateKPI();
-  updateCharts();
-  updateRecommendations();
-  updateDIKW();
-
+  refreshAnalysis();
   showToast('Batas lingkungan berhasil diperbarui.');
 }
 
@@ -187,12 +181,7 @@ function resetLimits() {
   saveJSON(STORAGE_KEYS.limits, limits);
   updateLimitInputs();
 
-  updateDashboard();
-  updateMonitoring();
-  updateKPI();
-  updateCharts();
-  updateRecommendations();
-  updateDIKW();
+  refreshAnalysis();
 
   setText('limitsMessage', 'Batas dikembalikan ke rentang literatur.');
   showToast('Batas berhasil diatur ulang.');
@@ -215,10 +204,12 @@ function getHumidityStatus(value) {
 }
 
 function isEnvironmentNormal(reading) {
-  return reading.temperature >= limits.tempMin &&
+  return (
+    reading.temperature >= limits.tempMin &&
     reading.temperature <= limits.tempMax &&
     reading.humidity >= limits.humidityMin &&
-    reading.humidity <= limits.humidityMax;
+    reading.humidity <= limits.humidityMax
+  );
 }
 
 /* =========================================================
@@ -286,8 +277,6 @@ function addHistory(reading) {
    ========================================================= */
 
 function updateConnectionStatus(online) {
-  sensorOnline = online;
-
   const status = online ? 'Terhubung' : 'Terputus';
 
   setText('connectionStatus', status);
@@ -306,7 +295,7 @@ function updateConnectionStatus(online) {
 }
 
 /* =========================================================
-   PEMBARUAN PEMBACAAN SENSOR
+   PEMBARUAN DATA SENSOR
    ========================================================= */
 
 function updateCurrentReading(reading) {
@@ -323,6 +312,10 @@ function updateCurrentReading(reading) {
   saveJSON(STORAGE_KEYS.lastReading, currentReading);
   addHistory(currentReading);
 
+  refreshAnalysis();
+}
+
+function refreshAnalysis() {
   updateDashboard();
   updateMonitoring();
   updateKPI();
@@ -371,7 +364,6 @@ function updateDashboard() {
 
   setText('temperature', `${formatNumber(temperature)} °C`);
   setText('humidity', `${formatNumber(humidity)} %`);
-
   setText('tempStatus', tempStatus);
   setText('humidityStatus', humidityStatus);
 
@@ -463,7 +455,7 @@ function updateKPI() {
 }
 
 /* =========================================================
-   RIWAYAT
+   TABEL RIWAYAT
    ========================================================= */
 
 function updateHistoryTable() {
@@ -572,19 +564,16 @@ function updateCharts() {
 }
 
 /* =========================================================
-   DIKW - ANALISIS LENGKAP DAN DINAMIS
+   DIKW - ANALISIS DINAMIS
    ========================================================= */
 
 function updateDIKW() {
-  const dataElement = $('dikwData');
-  const informationElement = $('dikwInformation');
-  const knowledgeElement = $('dikwKnowledge');
   const wisdomElement = $('dikwWisdom');
 
   if (!currentReading) {
     setText('dikwData', 'Belum ada data suhu dan kelembapan yang diterima.');
-    setText('dikwInformation', 'Informasi kondisi lingkungan belum dapat ditentukan.');
-    setText('dikwKnowledge', 'Belum tersedia data untuk dibandingkan dengan rentang acuan.');
+    setText('dikwInformation', 'Kondisi lingkungan belum dapat dianalisis.');
+    setText('dikwKnowledge', 'Data belum dapat dibandingkan dengan rentang acuan.');
     setText('dikwWisdom', 'Pastikan sensor DHT22, ESP32, dan koneksi internet berfungsi.');
     return;
   }
@@ -595,28 +584,25 @@ function updateDIKW() {
   const tempStatus = getTemperatureStatus(temperature);
   const humidityStatus = getHumidityStatus(humidity);
 
-  const tempNormal = tempStatus === 'Normal';
-  const humidityNormal = humidityStatus === 'Normal';
-
-  /* DATA */
+  // DATA
   setText(
     'dikwData',
-    `Suhu ${formatNumber(temperature)} °C dan kelembapan ${formatNumber(humidity)}% RH.`
+    `Suhu ${formatNumber(temperature, 1)} °C dan kelembapan ${formatNumber(humidity, 1)}% RH.`
   );
 
-  /* INFORMATION */
+  // INFORMATION
   setText(
     'dikwInformation',
     `Suhu berada pada kondisi ${tempStatus.toLowerCase()} dan kelembapan berada pada kondisi ${humidityStatus.toLowerCase()} berdasarkan batas lingkungan yang ditetapkan.`
   );
 
-  /* KNOWLEDGE */
+  // KNOWLEDGE
   setText(
     'dikwKnowledge',
     `Suhu dibandingkan dengan rentang ${limits.tempMin}–${limits.tempMax} °C, sedangkan kelembapan dibandingkan dengan rentang ${limits.humidityMin}–${limits.humidityMax}% RH.`
   );
 
-  /* WISDOM */
+  // WISDOM
   const actions = [];
 
   if (temperature > limits.tempMax) {
@@ -627,8 +613,8 @@ function updateDIKW() {
         <strong>Suhu ${formatNumber(temperature, 1)}°C (terlalu tinggi):</strong>
         Suhu berada ${formatNumber(difference, 1)}°C di atas batas maksimum.
         Periksa kondisi ruangan dan posisi sensor. Tingkatkan sirkulasi udara
-        dengan kipas atau gunakan pendingin ruangan secara bertahap hingga
-        suhu kembali menuju rentang ${limits.tempMin}–${limits.tempMax}°C.
+        dengan kipas atau gunakan AC secara bertahap untuk membantu menurunkan
+        suhu menuju rentang ${limits.tempMin}–${limits.tempMax}°C.
       </li>
     `);
   } else if (temperature < limits.tempMin) {
@@ -646,9 +632,8 @@ function updateDIKW() {
     actions.push(`
       <li>
         <strong>Suhu ${formatNumber(temperature, 1)}°C (sesuai):</strong>
-        Suhu berada dalam rentang ${limits.tempMin}–${limits.tempMax}°C.
-        Pertahankan kondisi ruangan dan tidak perlu melakukan pendinginan
-        atau pemanasan tambahan.
+        Suhu masih berada dalam rentang ${limits.tempMin}–${limits.tempMax}°C.
+        Pertahankan kondisi ruangan dan lanjutkan pemantauan.
       </li>
     `);
   }
@@ -661,8 +646,7 @@ function updateDIKW() {
         <strong>Kelembapan ${formatNumber(humidity, 1)}% RH (terlalu rendah):</strong>
         Kelembapan berada ${formatNumber(difference, 1)} poin persentase
         di bawah batas minimum. Periksa kondisi kelembapan ruangan dan
-        pertimbangkan penggunaan humidifier secara bertahap. Pantau kembali
-        pembacaan sensor setelah penyesuaian.
+        pertimbangkan penggunaan humidifier secara bertahap.
       </li>
     `);
   } else if (humidity > limits.humidityMax) {
@@ -680,9 +664,9 @@ function updateDIKW() {
     actions.push(`
       <li>
         <strong>Kelembapan ${formatNumber(humidity, 1)}% RH (sesuai):</strong>
-        Kelembapan berada dalam rentang ${limits.humidityMin}–${limits.humidityMax}% RH.
-        Pertahankan kondisi kelembapan dan tidak perlu menyalakan humidifier
-        apabila kondisi ruangan tetap stabil.
+        Kelembapan masih berada dalam rentang ${limits.humidityMin}–${limits.humidityMax}% RH.
+        Pertahankan kondisi kelembapan. Tidak perlu menyalakan humidifier
+        atau menambahkan kelembapan.
       </li>
     `);
   }
@@ -690,20 +674,14 @@ function updateDIKW() {
   actions.push(`
     <li>
       <strong>Setelah tindakan:</strong>
-      Tunggu kondisi ruangan stabil, kemudian amati kembali pembacaan
-      suhu dan kelembapan DHT22 melalui dashboard. Lakukan penyesuaian
-      berdasarkan hasil pemantauan berikutnya.
+      Tunggu hingga kondisi ruangan stabil, kemudian amati kembali
+      pembacaan suhu dan kelembapan melalui dashboard. Bandingkan
+      hasil pembacaan terbaru dengan pembacaan sebelumnya untuk mengetahui
+      perubahan kondisi lingkungan setelah tindakan dilakukan.
+      Jika parameter masih berada di luar rentang, evaluasi kembali
+      kondisi ruangan dan tindakan yang telah dilakukan.
     </li>
   `);
-
-  const guideRows = [
-    ['Suhu di bawah batas minimum', 'Periksa pendinginan dan sesuaikan suhu ruangan secara bertahap.'],
-    ['Suhu dalam rentang acuan', 'Pertahankan kondisi, tidak perlu pendinginan atau pemanasan tambahan.'],
-    ['Suhu di atas batas maksimum', 'Periksa ruangan dan tingkatkan sirkulasi udara atau gunakan pendingin.'],
-    ['Kelembapan di bawah batas minimum', 'Periksa kelembapan dan pertimbangkan penggunaan humidifier.'],
-    ['Kelembapan dalam rentang acuan', 'Pertahankan kelembapan, tidak perlu menambahkan humidifier.'],
-    ['Kelembapan di atas batas maksimum', 'Kurangi sumber kelembapan berlebih dan tingkatkan sirkulasi udara.']
-  ];
 
   const wisdomHTML = `
     <div class="dikw-wisdom-content">
@@ -711,36 +689,10 @@ function updateDIKW() {
       <ol class="dikw-action-list">
         ${actions.join('')}
       </ol>
-
-      <h3>Contoh Tindakan untuk Kondisi Lainnya</h3>
-      <p>
-        Panduan berikut menunjukkan tindakan yang dapat dipertimbangkan
-        berdasarkan hasil pembacaan sensor dan rentang acuan yang digunakan.
-      </p>
-
-      <div style="overflow-x:auto; width:100%;">
-        <table style="width:100%; border-collapse:collapse; text-align:left;">
-          <thead>
-            <tr>
-              <th style="padding:10px; border-bottom:1px solid #ddd;">Hasil sensor</th>
-              <th style="padding:10px; border-bottom:1px solid #ddd;">Tindakan</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${guideRows.map(row => `
-              <tr>
-                <td style="padding:10px; border-bottom:1px solid #ddd;">${row[0]}</td>
-                <td style="padding:10px; border-bottom:1px solid #ddd;">${row[1]}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-
       <p style="font-size:0.85em; margin-top:14px;">
         <strong>Catatan:</strong> Rekomendasi merupakan panduan tindakan
-        berdasarkan pembacaan sensor, bukan pengendalian otomatis terhadap
-        kipas, AC, humidifier, atau perangkat lainnya.
+        berdasarkan pembacaan sensor. Sistem melakukan pemantauan,
+        bukan pengendalian otomatis terhadap kipas, AC, atau humidifier.
       </p>
     </div>
   `;
@@ -796,7 +748,7 @@ function updateRecommendations() {
     );
   } else {
     recommendations.push(
-      'Kelembapan berada dalam rentang yang ditetapkan. Pertahankan kondisi dan hindari penambahan kelembapan yang tidak diperlukan.'
+      'Kelembapan berada dalam rentang yang ditetapkan. Pertahankan kondisi dan hindari penambahan kelembapan.'
     );
   }
 
@@ -864,11 +816,7 @@ async function fetchSensorData() {
     if (Array.isArray(result.history)) {
       historyData = normalizeHistory([...historyData, ...result.history]);
       saveHistory();
-
-      updateDashboard();
-      updateKPI();
-      updateHistoryTable();
-      updateCharts();
+      refreshAnalysis();
     }
   } catch (error) {
     console.error('Gagal mengambil data sensor:', error);
